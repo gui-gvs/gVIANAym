@@ -3,111 +3,166 @@
 **Última atualização:** 2026-12-19
 **Leia primeiro, nesta ordem:** `AGENTS-gVIANAym.md` → `gVIANAym-requisitos-para-Claude-Code.md` → `ARQUITETURA.md` → este arquivo.
 
-> **Aviso para qualquer novo chat:** até esta data **não existe código**. Nenhuma tecnologia foi instalada, nenhum repositório git foi criado e nenhuma decisão técnica foi aprovada formalmente. Tudo que aparece como "recomendado" ou "planejado" **não está implementado**.
+---
+
+## 1. Estado atual
+
+**Etapa 0 (fundação técnica) concluída e verificada localmente.** O projeto está versionado em Git, com remote `origin` em `https://github.com/gui-gvs/gVIANAym.git`.
+
+Nenhuma funcionalidade de negócio existe ainda. Autenticação, cadastro, perfis, vínculos, treinos e demais módulos são as próximas etapas.
+
+**Próxima etapa recomendada:** Etapa 1 (autenticação e perfis), depois de confirmar as pendências bloqueantes da seção 6.
 
 ---
 
-## 1. Objetivo atual
+## 2. O que foi construído na Etapa 0
 
-Construir o **gVIANAym**, uma plataforma real para personal trainers e alunos: cadastro e autenticação reais, banco persistente, permissões no servidor, treinos com versionamento, execução com cronômetro, grupos, metas, evolução, comunicação e relatórios. A aparência segue o protótipo Base44 (identidade RED CORE), mas o projeto não é um protótipo visual.
-
-**Fase atual:** planejamento concluído e aguardando aprovação. A próxima fase é a Etapa 0 (decisões e criação do repositório), que só começa após autorização.
-
----
-
-## 2. Arquitetura
-
-- **Status:** proposta completa em `ARQUITETURA.md` (documento vivo) e `ARQUITETURA-proposta-gVIANAym.md` (registro original).
-- **Aprovação formal:** **não recebida.** O responsável pediu a proposta e aguarda aprovação para começar a construção.
-- **Forma:** uma aplicação Next.js com camada de serviços, autorização central e worker de tarefas, usando PostgreSQL. Detalhes em `ARQUITETURA.md` §4.
-
----
-
-## 3. Tecnologias
-
-**Estado: todas [RECOMENDADAS], nenhuma instalada, nenhuma aprovada formalmente.**
-
-| Camada | Recomendação |
-|---|---|
-| Linguagem | TypeScript (estrito) |
-| Frontend | Next.js (App Router), Tailwind CSS, shadcn/ui, lucide-react, TanStack Query, React Hook Form, Zod, Recharts |
-| Backend | Route Handlers do Next.js, camada de serviços |
-| Banco | PostgreSQL, Drizzle ORM, migrações SQL versionadas |
-| Autenticação | Própria: argon2id, sessões no banco, cookie httpOnly |
-| Filas | pg-boss |
-| Mídia | Armazenamento compatível com S3 (provedor pendente) |
-| E-mail | Provedor transacional (pendente) |
-| PDF | Playwright (HTML para PDF) |
-| Testes | Vitest, Playwright, PostgreSQL de teste em Docker |
-| CI/CD e contêiner | GitHub Actions, Docker |
-
-Pendentes: hospedagem (A1, A2 ou A3), provedor de e-mail, provedor de mídia, PWA sim ou não.
+- **Repositório:** Git inicializado na pasta do projeto, com histórico começando pelos documentos de planejamento (preservados sem alteração).
+- **Stack:** Next.js 16, React 19, TypeScript estrito, Tailwind CSS 4, shadcn/ui (base Radix), Drizzle ORM e Drizzle Kit, PostgreSQL 17 (Docker de desenvolvimento), Zod, TanStack Query, React Hook Form, Recharts, lucide-react.
+- **Qualidade:** ESLint, Prettier, verificação de tipos, Vitest (com cobertura), Playwright (desktop e celular), CI no GitHub Actions.
+- **Identidade visual:** tokens RED CORE em `globals.css` e `tokens.ts`, com teste que impede divergência. Tema escuro. Tons intermediários e tipografia marcados como provisórios.
+- **Fundação do código:**
+  - Configuração de ambiente validada (`src/shared/config/env.ts`).
+  - Erros com formato único e mensagens seguras (`src/shared/errors/`).
+  - Validação com Zod (`src/shared/validation/`).
+  - Logger restrito, sem dados pessoais (`src/shared/logging/`).
+  - Envoltório de Route Handler que converte erros (`src/shared/http/`).
+  - Ator e exigência de autenticação (`src/authorization/`).
+  - Cliente do banco criado sob demanda (`src/db/client.ts`).
+  - Relógio injetável para regras de data (`src/shared/time/`).
+  - Estados de carregamento, vazio e erro (`src/ui/patterns/`).
+- **Rota de API:** `GET /api/v1/health`, que responde sem acessar o banco.
+- **Módulos:** 18 pastas de domínio em `src/modules/` (ver seção 3), todas como marcadores, sem regra de negócio.
+- **Documentação:** `README.md`, `docs/adr/` (índice, modelo e 6 ADRs), `ARQUITETURA.md` atualizada (D-013 a D-016), este arquivo.
 
 ---
 
-## 4. O que já foi realizado
+## 3. Estrutura de módulos
 
-**Concluído (e verificado):**
-- Leitura integral de `AGENTS-gVIANAym.md` e `gVIANAym-requisitos-para-Claude-Code.md`.
-- Verificação de que não há repositório de código do gVIANAym na máquina. Confirmado pelo responsável que o projeto é novo.
-- Diagnóstico inicial do estado do projeto (`RELATORIO-diagnostico-gVIANAym.md`).
-- Proposta de arquitetura, stack, estrutura de pastas, etapas e custos (`ARQUITETURA-proposta-gVIANAym.md`).
-- Consolidação da arquitetura em documento vivo (`ARQUITETURA.md`), com estado de cada decisão.
-- Este arquivo de progresso.
+Os 16 domínios pedidos, mais `reports` e `audit` previstos em `ARQUITETURA.md` §6. Nomes de pasta em inglês (D-010).
 
-**Não realizado (apenas planejado):**
-- Qualquer código, pasta de aplicação, banco, migração, dependência, configuração de ambiente, teste, CI, Docker ou repositório git.
+| Pasta | Domínio | Etapa prevista |
+|---|---|---|
+| `auth` | Autenticação | 1 |
+| `users` | Usuários e perfis | 1 |
+| `relationships` | Vínculos | 2 |
+| `trainers` | Personais | 2 |
+| `students` | Alunos | 2 |
+| `exercises` | Exercícios | 3 |
+| `libraries` | Bibliotecas | 3 |
+| `workouts` | Treinos | 4 |
+| `scheduling` | Programação | 5 |
+| `execution` | Execução | 5 |
+| `groups` | Grupos | 6 |
+| `classes` | Aulas | 6 |
+| `goals` | Metas | 7 |
+| `evolution` | Evolução | 7 |
+| `messaging` | Comunicação | 8 |
+| `reviews` | Avaliações | 9 |
+| `reports` | Relatórios | 10 |
+| `audit` | Auditoria | 11 |
 
----
-
-## 5. Arquivos criados ou modificados
-
-**Criados nesta sessão** (todos na raiz `c:\Users\gvian\Documents\cursos do bruno\mentalidade de engenheiro\`):
-
-| Arquivo | Conteúdo |
-|---|---|
-| `RELATORIO-diagnostico-gVIANAym.md` | Diagnóstico inicial. **§0 está desatualizada:** ela diz que o repositório não foi encontrado, mas o responsável esclareceu que o projeto é novo. O restante continua válido. |
-| `ARQUITETURA-proposta-gVIANAym.md` | Proposta original completa. Ganhou uma nota no topo apontando para `ARQUITETURA.md`. Nada foi removido. |
-| `ARQUITETURA.md` | Documento vivo: stack, decisões com estado e origem, arquitetura, módulos, estrutura planejada, pendências. |
-| `PROGRESSO.md` | Este arquivo. |
-
-**Modificados:**
-- `ARQUITETURA-proposta-gVIANAym.md`: apenas a nota de registro histórico no topo.
-
-**Não modificados:**
-- `AGENTS-gVIANAym.md` e `gVIANAym-requisitos-para-Claude-Code.md`. Os documentos mestres não foram alterados.
-
-**Não apagados:** nenhum arquivo.
-
-**Fora da pasta do projeto:** cópias idênticas de `AGENTS-gVIANAym.md` e `gVIANAym-requisitos-para-Claude-Code.md` existem em `C:\Users\gvian\Downloads\`. Não foram tocadas. Não são usadas pelo projeto, e podem ser removidas quando o responsável quiser.
+As etapas numeradas seguem `PROGRESSO.md` §8 (que segue `AGENTS` §11).
 
 ---
 
-## 6. Configurações realizadas
+## 4. Verificações executadas na Etapa 0
 
-**Nenhuma.** Não foram feitas:
-- Instalação de dependências ou de ferramentas.
-- Criação de `.env` ou de qualquer variável de ambiente.
-- Inicialização de repositório git (`git init`).
-- Configuração de hospedagem, domínio, e-mail, armazenamento ou CI.
-- Qualquer alteração em configuração de produção (não há produção).
+Executadas em 2026-12-19, na máquina de desenvolvimento (Windows 11, Node 24.14.0):
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Formatação | `npm run format:check` | OK |
+| Lint | `npm run lint` | OK, sem avisos |
+| Tipos | `npm run typecheck` | OK |
+| Testes unitários e de integração | `npm run test:coverage` | 8 arquivos, 26 testes, todos passando |
+| Build de produção | `npm run build` | OK. Rotas: `/`, `/_not-found`, `/api/v1/health` |
+| Ponta a ponta | `npm run test:e2e` | 4 testes (página inicial e saúde da API, desktop e celular), todos passando |
+
+**Não executado:** testes de integração com PostgreSQL. Docker e PostgreSQL não estão instalados nesta máquina, então `docker/docker-compose.dev.yml` foi escrito mas não foi executado. Também não houve comparação visual com a Base44, porque não há capturas de tela (ver seção 6).
+
+**Cobertura:** 49% das linhas. Os módulos vazios e os componentes shadcn copiados aparecem como não cobertos. Não há limite mínimo configurado ainda.
 
 ---
 
-## 7. Ponto exato em que o desenvolvimento parou
+## 5. Arquivos criados e modificados
 
-Após a proposta de arquitetura, o desenvolvimento parou **na porta de aprovação**. A última instrução do responsável foi: "Depois, aguarde minha aprovação para iniciar a construção." A esta sessão foi pedido o registro do estado, e não a continuação.
+**Criados (na raiz do repositório):** `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `next-env.d.ts` (gerado, ignorado pelo Git), `postcss.config.mjs`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `vitest.config.mts`, `playwright.config.ts`, `drizzle.config.ts`, `components.json`, `.gitignore`, `.env.example`, `README.md`, `docker/docker-compose.dev.yml`, `.github/workflows/ci.yml`, `docs/adr/*` (índice, modelo e 6 ADRs), `src/` e `tests/` (arquivos listados na seção 2 e na seção 3).
 
-Nada está em andamento. Nenhum processo, job ou alteração parcial ficou pendente.
+**Modificados:** `ARQUITETURA.md` (atualização de estado, decisões D-013 a D-016 e estrutura). `PROGRESSO.md` (este arquivo, reescrito preservando o histórico).
+
+**Não modificados:** `AGENTS-gVIANAym.md`, `gVIANAym-requisitos-para-Claude-Code.md`, `RELATORIO-diagnostico-gVIANAym.md`, `ARQUITETURA-proposta-gVIANAym.md`. Os documentos de planejamento foram excluídos da formatação do Prettier para não serem alterados.
+
+**Apagados:** nenhum arquivo do projeto. O scaffold do Next.js gerou um `AGENTS.md` próprio e uma pasta `.git` temporária; ambos foram descartados antes de qualquer commit.
+
+**Arquivos do template ainda presentes:** `public/*.svg` e `src/app/favicon.ico` são os padrões do Next.js e não fazem parte da identidade RED CORE. Devem ser substituídos quando houver o ícone do produto (pendência visual).
 
 ---
 
-## 8. O que ainda falta fazer
+## 6. Pendências
 
-Em ordem, cada etapa só começa após aprovação (`AGENTS` §11):
+### 6.1 Bloqueiam a Etapa 1
 
-0. **Decisões e repositório:** responder as pendências bloqueantes, criar o repositório git, criar `README.md` e os ADRs iniciais, configurar CI vazio.
-1. **Fundação, autenticação e perfis:** estrutura, tokens RED CORE, componentes base, banco e migrações, cadastro com verificação de e-mail, login, recuperação, sessões, perfil, exclusão de conta com estado.
+1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Não bloqueia o código, mas é necessária antes de publicar.
+2. **Provedor de e-mail e domínio.** Necessário para verificação de cadastro e recuperação de senha.
+3. **PWA para o aluno:** sim ou não. Recomendação: sim.
+4. **Idioma do código** (ADR-0004, D-016): aplicado provisoriamente (identificadores em inglês, interface em português). Precisa de confirmação.
+5. **Procedimento de verificação de e-mail:** expiração, reenvio e número de tentativas.
+
+### 6.2 Bloqueiam etapas posteriores
+
+6. Procedimento de ativação de personal (Etapa 2).
+7. Procedimento da biblioteca central e limites de mídia (Etapa 3).
+8. Fuso horário, horário da transição e tratamento de treinos que atravessam meia-noite (Etapa 5).
+9. Forma de entrega das mensagens e acesso ao chat após encerramento (Etapa 8).
+10. Exigência de vínculo prévio e moderação das avaliações (Etapa 9).
+11. Modelos de relatório PDF e CSV (Etapa 10).
+12. Retenção legal (LGPD) e política de backup (Etapa 11).
+13. Política de bloqueio iniciado pelo aluno.
+
+### 6.3 Afetam permissões ou escopo
+
+14. Um personal pode atribuir treino criado por outro personal? Não definido nos requisitos.
+15. Calendário e histórico de treinos do aluno: requisito §20 lista, `AGENTS` §5 não lista. Confirmar se entram na primeira versão.
+16. **Ordem de implementação:** `AGENTS` §11 e requisito §22 divergem (posição da revisão visual e de relatórios). Este registro segue o `AGENTS`. Confirmar.
+17. **Nome do arquivo de diretrizes:** o arquivo se chama `AGENTS-gVIANAym.md`, mas o texto e o requisito §22 se referem a `AGENTS.md`. Não renomeado. Decidir: renomear, ou manter o nome e atualizar as referências.
+18. **Módulos extras:** `reports` e `audit` foram incluídos além dos 16 pedidos (D-014). Confirmar.
+
+### 6.4 Visuais
+
+19. Tons de cinza, tipografia e escala tipográfica: extrair da Base44. Hoje são provisórios (D-015).
+20. **Capturas de tela da Base44** das telas principais. Sem elas, a comparação visual não é possível. A gravação `Videos\Gravações de Tela\Gravação de Tela 2026-12-19 184228.mp4` existe, mas não foi lida: a sessão não tem ferramenta de extração de quadros de vídeo.
+21. Ícone e favicon do produto (hoje são os padrões do template).
+
+### 6.5 Itens em aberto nos requisitos
+
+Os 22 itens da §21 de `gVIANAym-requisitos-para-Claude-Code.md` continuam pendentes, incluindo política de backup, limites de mídia, regras de presença e processo de exclusão de conta. Nenhum foi respondido por suposição.
+
+### 6.6 Pendências técnicas da Etapa 0
+
+22. **Testes de integração com PostgreSQL** ainda não executados (Docker não instalado nesta máquina). Devem rodar antes da Etapa 1 ser concluída.
+23. **Hospedagem da imagem Docker** (Dockerfile) não criada, porque depende da hospedagem (item 1).
+24. **Limite de cobertura** não definido.
+25. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
+26. **Ambiente de Git no Windows:** o aviso de conversão de final de linha (LF/CRLF) aparece nos commits; não afeta o funcionamento, mas pode ser padronizado com `.gitattributes`.
+
+---
+
+## 7. Como continuar em outro chat
+
+1. Ler `AGENTS-gVIANAym.md`, `ARQUITETURA.md` e este arquivo.
+2. Confirmar os itens 4 e 5 da seção 6.1 (idioma e verificação de e-mail) antes de começar a Etapa 1.
+3. Rodar `npm ci` e `npm run test:coverage` para confirmar que o ambiente está saudável.
+4. Começar a Etapa 1 (`auth` e `users`) com testes de permissão e de cadastro antes da interface.
+
+---
+
+## 8. Ordem de implementação
+
+Em ordem, cada etapa só começa após a anterior estar concluída (`AGENTS` §11):
+
+0. **Fundação técnica:** concluída (esta etapa).
+1. **Autenticação e perfis:** cadastro com verificação de e-mail, login, recuperação, sessões, perfil, exclusão de conta com estado.
 2. **Papéis e vínculos:** ativação de personal, códigos de conexão, limite de dois personais, bloqueio, encerramento.
 3. **Bibliotecas:** central, particular, autorização entre personais, mídia.
 4. **Treinos:** CRUD, duplicação `clone N`, versões imutáveis, atribuição.
@@ -124,84 +179,11 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 
 ---
 
-## 9. Próxima tarefa recomendada
-
-**Obter a aprovação da arquitetura e as respostas das pendências bloqueantes** (ver §10). Sem isso, a Etapa 0 não deve começar.
-
-Após a aprovação, a primeira tarefa técnica é a Etapa 0:
-1. Criar o repositório git na raiz, com `.gitignore` adequado.
-2. Criar `README.md` com o estado do projeto.
-3. Criar `docs/adr/` com um ADR para cada decisão aprovada.
-4. Não criar regras de negócio nem tabelas nesta etapa.
-
----
-
-## 10. Problemas e decisões pendentes
-
-### 10.1 Bloqueiam a Etapa 0 / 1
-
-1. **Aprovação formal da stack** (`ARQUITETURA.md` D-003).
-2. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker) ou A3 (Vercel). Recomendação: A1.
-3. **Provedor de e-mail e domínio.**
-4. **PWA para o aluno:** sim ou não. Recomendação: sim.
-5. **Idioma do código** (D-010). Recomendação: inglês nos identificadores, português na interface.
-6. **Procedimento de verificação de e-mail:** expiração, reenvio, número de tentativas.
-7. **Git:** autorização para criar o repositório (`git init`) na raiz.
-
-### 10.2 Bloqueiam etapas posteriores
-
-8. Procedimento de ativação de personal (Etapa 2).
-9. Procedimento da biblioteca central e limites de mídia (Etapa 3).
-10. Fuso horário, horário da transição e tratamento de treinos que atravessam meia-noite (Etapa 5).
-11. Forma de entrega das mensagens e acesso ao chat após encerramento (Etapa 8).
-12. Exigência de vínculo prévio e moderação das avaliações (Etapa 9).
-13. Modelos de relatório PDF e CSV (Etapa 10).
-14. Retenção legal (LGPD) e política de backup (Etapa 11).
-15. Política de bloqueio iniciado pelo aluno.
-
-### 10.3 Afetam permissões ou escopo
-
-16. Um personal pode atribuir treino criado por outro personal? Não definido nos requisitos.
-17. Calendário e histórico de treinos do aluno: requisito §20 lista, `AGENTS` §5 não lista. Confirmar se entram na primeira versão.
-18. **Ordem de implementação:** `AGENTS` §11 e requisito §22 divergem (posição da revisão visual e de relatórios). Este registro segue o `AGENTS`, por ser a diretriz permanente. Confirmar.
-19. **Nome do arquivo de diretrizes:** o arquivo se chama `AGENTS-gVIANAym.md`, mas o próprio texto e o requisito §22 se referem a `AGENTS.md`. Não renomeado, por exigir autorização. Decidir: renomear para `AGENTS.md`, ou manter o nome e atualizar as referências.
-20. **Nome do arquivo de arquitetura:** o responsável pediu `ARQUITETURA.md`. Criado com esse nome. A proposta original foi mantida como `ARQUITETURA-proposta-gVIANAym.md`.
-
-### 10.4 Visuais
-
-21. Tons de cinza, tipografia e escala tipográfica (extrair da Base44).
-22. **Capturas de tela da Base44** das telas principais. Sem elas, a comparação visual não é possível. A gravação `Videos\Gravações de Tela\Gravação de Tela 2026-12-19 184228.mp4` existe, mas não foi lida: a sessão não tem ferramenta de extração de quadros de vídeo.
-
-### 10.5 Itens em aberto nos requisitos
-
-Os 22 itens da §21 de `gVIANAym-requisitos-para-Claude-Code.md` continuam pendentes, incluindo os não listados acima (política de backup, limites de mídia, regras de presença, processo de exclusão de conta). Nenhum foi respondido por suposição.
-
----
-
-## 11. Verificação de coerência entre documentos
-
-Verificação feita em 2026-12-19:
-
-| Item | Resultado |
-|---|---|
-| `AGENTS` ↔ requisitos: regras de negócio | Consistentes. Sem conflito de regra. |
-| `AGENTS` ↔ requisitos: ordem de implementação | **Divergente** (item 18). |
-| `AGENTS` ↔ requisitos: calendário do aluno | **Divergente** (item 17). |
-| Nome do arquivo `AGENTS` | **Divergente** entre o nome real e as referências internas (item 19). |
-| `ARQUITETURA.md` ↔ `ARQUITETURA-proposta-gVIANAym.md` | Consistentes. O documento vivo corrige a referência de bloqueios da proposta original (`ARQUITETURA.md` §11). |
-| `ARQUITETURA.md` ↔ `AGENTS` | Consistentes. Nenhuma decisão viola `AGENTS` §6, §7 ou §12. |
-| `RELATORIO-diagnostico` ↔ estado atual | **Desatualizada na §0** (repositório ausente). Corrigido por este registro: o projeto é novo. |
-| Pastas e arquivos citados como existentes | Nenhum. Todas as pastas da estrutura são planejadas. |
-| Tecnologias citadas como instaladas | Nenhuma. |
-
-**Nota sobre `AGENTS` §12.14:** a instrução pede verificar se as instruções do arquivo e os requisitos da tarefa são compatíveis antes de iniciar. Verificado: a divergência de ordem (itens 18 e 17) não impede a Etapa 0, mas precisa de confirmação antes da Etapa 1.
-
----
-
-## 12. Histórico de sessões
+## 9. Histórico de sessões
 
 | Data | Sessão | Resultado |
 |---|---|---|
-| 2026-12-19 | Diagnóstico inicial | Repositório não encontrado. Relatório `RELATORIO-diagnostico-gVIANAym.md` criado. |
-| 2026-12-19 | Proposta de arquitetura | Informado que o projeto é novo. Proposta completa em `ARQUITETURA-proposta-gVIANAym.md`. Aguardando aprovação. |
+| 2026-12-19 | Diagnóstico inicial | Repositório não encontrado na época. Relatório `RELATORIO-diagnostico-gVIANAym.md` criado. |
+| 2026-12-19 | Proposta de arquitetura | Informado que o projeto é novo. Proposta completa em `ARQUITETURA-proposta-gVIANAym.md`. |
 | 2026-12-19 | Registro de progresso | `ARQUITETURA.md` e `PROGRESSO.md` criados. Nota de registro histórico adicionada à proposta original. |
+| 2026-12-19 | Início oficial (Etapa 0) | Arquitetura e stack aprovadas. Git inicializado, remote `origin` configurado, fundação técnica construída e verificada, ADRs e documentação criados. Publicação no GitHub. |

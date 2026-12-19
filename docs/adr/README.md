@@ -1,0 +1,29 @@
+# Registros de decisões de arquitetura (ADR)
+
+Cada decisão técnica relevante tem um arquivo próprio nesta pasta. Os
+documentos de planejamento completos continuam na raiz do repositório:
+`ARQUITETURA.md` (documento vivo), `ARQUITETURA-proposta-gVIANAym.md`
+(registro histórico) e `AGENTS-gVIANAym.md` (diretrizes permanentes).
+
+## Índice
+
+| ADR                                           | Título                                          | Estado                              |
+| --------------------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| [0001](0001-stack-aprovada.md)                | Stack aprovada                                  | Aceita                              |
+| [0002](0002-arquitetura-em-camadas.md)        | Arquitetura em camadas e módulos por domínio    | Aceita                              |
+| [0003](0003-tokens-red-core-e-tema-escuro.md) | Tokens RED CORE e tema escuro                   | Aceita                              |
+| [0004](0004-idioma-do-codigo.md)              | Idioma do código e da interface                 | Proposta (aplicada provisoriamente) |
+| [0005](0005-shadcn-ui-com-base-radix.md)      | shadcn/ui com base Radix                        | Aceita                              |
+| [0006](0006-erros-e-logs.md)                  | Formato único de erro e logs sem dados pessoais | Aceita                              |
+
+## Estados
+
+- **Aceita**: aprovada pelo responsável.
+- **Proposta**: recomendada, ainda sem aprovação formal. Pode ser usada
+  provisoriamente, mas deve ser confirmada antes de virar regra.
+- **Substituída por ADR-NNNN**: quando uma decisão muda, o arquivo antigo
+  é mantido com esse estado e uma nova ADR é criada.
+
+## Modelo
+
+Use [`0000-modelo.md`](0000-modelo.md) para novas decisões.

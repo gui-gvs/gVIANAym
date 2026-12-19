@@ -15,13 +15,13 @@
 - **[PENDENTE]** — depende de decisão do responsável. Não inventar resposta.
 - **[PLANEJADO]** — estrutura prevista. **Nada disto existe no disco ainda.**
 
-Até o fechamento desta versão, **nenhuma decisão técnica foi aprovada formalmente**. Todas as escolhas abaixo são [RECOMENDADO].
+Até o fechamento da versão de 2026-12-19 (antes do início oficial), nenhuma decisão técnica tinha sido aprovada formalmente. **Atualização:** a instrução de início oficial aprovou a arquitetura e a stack (D-013). Os itens de stack da §2 que não tinham marcação [PENDENTE] passam a [DECIDIDO]. A hospedagem, o provedor de e-mail, o provedor de mídia e o PWA continuam [PENDENTE].
 
 ---
 
 ## 1. Contexto e premissas
 
-- Projeto **novo, do zero**. A pasta raiz é a raiz do repositório (ainda não criado). Não há stack a preservar.
+- Projeto **novo, do zero**. A pasta raiz é a raiz do repositório, que já está versionado com Git e vinculado a `origin` (ver `PROGRESSO.md`). Não há stack a preservar.
 - Aplicação real: banco persistente, autenticação, autorização no servidor, funcionalidades de ponta a ponta. Não é protótipo visual.
 - Duas experiências: **personal** (desktop/notebook) e **aluno** (celular, responsivo também em telas maiores).
 - Sem painel administrativo na primeira versão. Operações internas (ativar personal, alimentar biblioteca central) por procedimento controlado — [PENDENTE].
@@ -57,6 +57,8 @@ Até o fechamento desta versão, **nenhuma decisão técnica foi aprovada formal
 | Hospedagem | Opção A1 (contêiner gerenciado + PostgreSQL gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel + PostgreSQL gerenciado) | [PENDENTE] — recomendação: A1 |
 | Aplicativo instalável (PWA) para o aluno | Sim ou não na primeira versão | [PENDENTE] — recomendação: sim |
 
+**Estado após a Etapa 0:** os itens de Linguagem, Frontend, Estilo, Ícones, Estado do servidor, Formulários, Gráficos, Backend, Banco, ORM, Testes, Qualidade e CI/CD estão [DECIDIDOS] e instalados ou configurados (ver `docs/adr/0001-stack-aprovada.md`). Autenticação própria, pg-boss, mídia, e-mail, PDF e Docker de produção continuam **não instalados** e serão introduzidos nas etapas que os usam. A versão exata de cada pacote está em `package.json`.
+
 **Alternativas consideradas e não escolhidas:**
 - React (Vite) + NestJS + PostgreSQL (opção B): mais separação, mais infraestrutura. Reconsiderar se houver equipe de backend ou app nativo.
 - Serviço gerenciado de autenticação (Supabase Auth, Clerk): menos código, dependência de fornecedor e avaliação de LGPD necessária.
@@ -82,6 +84,10 @@ Formato: data, decisão, estado, origem. Decisões nunca são apagadas; se mudar
 | D-010 | 2026-12-19 | Idioma: identificadores em inglês, interface em português | [RECOMENDADO] | — |
 | D-011 | 2026-12-19 | Tema escuro como padrão; sem tema claro na primeira versão | [RECOMENDADO] | `AGENTS` §3 |
 | D-012 | 2026-12-19 | Ordem de implementação: seguir `AGENTS` §11 | [RECOMENDADO] — conflito com requisito §22 [PENDENTE] | `AGENTS` §11; requisito §22 |
+| D-013 | 2026-12-19 | Início oficial do desenvolvimento autorizado. Arquitetura e stack aprovadas (D-003 passa a [DECIDIDO]). Git autorizado: repositório local com remote `origin` em `gui-gvs/gVIANAym`. Publicação no GitHub autorizada após verificação. Sem publicação da aplicação, sem serviços pagos e sem autenticação completa nesta etapa | [DECIDIDO] | Instrução do responsável (início oficial) |
+| D-014 | 2026-12-19 | Módulos de domínio: 16 domínios pedidos pelo responsável (Autenticação, Usuários e perfis, Vínculos, Alunos, Personais, Exercícios, Bibliotecas, Treinos, Programação, Execução, Grupos, Aulas, Metas, Evolução, Comunicação, Avaliações), mais `reports` e `audit` previstos na §6. Nomes de pasta em inglês (D-010) | [DECIDIDO] — nomes [RECOMENDADO] | Instrução do responsável; §6 |
+| D-015 | 2026-12-19 | Tons de cartão, borda, secundário e texto apagado são derivados de branco com transparência, provisórios até a extração da Base44. Tipografia do sistema, provisória | [RECOMENDADO] — provisório | Etapa 0; `docs/adr/0003` |
+| D-016 | 2026-12-19 | Idioma aplicado provisoriamente (identificadores em inglês, interface em pt-BR) | [RECOMENDADO] — confirmar | `docs/adr/0004` |
 
 ---
 
@@ -181,7 +187,11 @@ Fora de `modules/`: `authorization/` (única fonte de permissões), `db/` (schem
 
 ---
 
-## 7. Estrutura de pastas (planejada — não existe ainda)
+## 7. Estrutura de pastas
+
+**Estado após a Etapa 0:** a estrutura abaixo existe, com os módulos como marcadores e sem regra de negócio. Diferenças em relação ao planejado: `src/app/` tem só `layout.tsx`, `page.tsx` e a rota `api/v1/health` (os grupos `(publico)`, `(personal)` e `(aluno)` entram na Etapa 1); `src/ui/patterns/` tem só os estados de tela; `docker/` tem só o PostgreSQL de desenvolvimento (sem Dockerfile, pois a hospedagem é [PENDENTE]); `tests/integration/` ainda não tem testes.
+
+Estrutura planejada original:
 
 ```
 gvianaym/                          [PLANEJADO] raiz do repositório
@@ -212,8 +222,9 @@ Nota: `docs/` aqui é a pasta do repositório futuro. Os documentos atuais estã
 
 - Tokens em `src/ui/theme/`, usados pelo Tailwind.
 - Preto `#151515` (~60%), vermelho `#D71920` (~25%), branco `#FFFFFF` (~15%). Fonte: `AGENTS` §3.
-- Tons de cinza para cartões, bordas e texto secundário: **[PENDENTE]** — extrair da Base44. Não inventar.
-- Tipografia e escala: **[PENDENTE]** — extrair da Base44.
+- Tons de cinza para cartões, bordas e texto secundário: **[PENDENTE]** — extrair da Base44. Não inventar. **Provisório (Etapa 0):** derivados de branco com transparência (D-015, `src/app/globals.css`).
+- Tipografia e escala: **[PENDENTE]** — extrair da Base44. **Provisório (Etapa 0):** fonte do sistema.
+- Tokens: `src/app/globals.css` (variáveis `--rc-*`) e `src/ui/theme/tokens.ts`, verificados por `tests/unit/theme-tokens.test.ts`.
 - Ícones: lucide, tamanho e espessura padronizados.
 - Gráficos: somente a paleta; vermelho como série principal.
 - Cada tela comparada com a referência antes de aprovação.
@@ -241,7 +252,8 @@ Nota: `docs/` aqui é a pasta do repositório futuro. Os documentos atuais estã
 
 Lista completa e numerada na §6 de `ARQUITETURA-proposta-gVIANAym.md`. Resumo por bloqueio:
 
-- **Bloqueiam a Etapa 1:** aprovação da stack (D-003); hospedagem; provedor de e-mail e domínio; PWA; idioma do código (D-010); procedimento de verificação de e-mail (expiração, reenvio, tentativas).
+- **Resolvido na Etapa 0:** aprovação da stack (D-003, D-013) e autorização para Git (D-013).
+- **Bloqueiam a Etapa 1:** hospedagem (não bloqueia o código, mas é necessária antes de publicar); provedor de e-mail e domínio; PWA; idioma do código (D-010, aplicado provisoriamente em D-016); procedimento de verificação de e-mail (expiração, reenvio, tentativas).
 - **Bloqueiam a Etapa 2:** procedimento de ativação de personal.
 - **Bloqueiam a Etapa 3:** procedimento da biblioteca central; limites e provedor de mídia.
 - **Bloqueiam a Etapa 5:** fuso horário e horário da transição; regra para treinos que atravessam meia-noite.

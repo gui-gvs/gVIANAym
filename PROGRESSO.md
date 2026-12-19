@@ -7,7 +7,7 @@
 
 ## 1. Estado atual
 
-**Etapa 0 (fundação técnica) concluída e verificada localmente.** O projeto está versionado em Git, com remote `origin` em `https://github.com/gui-gvs/gVIANAym.git`.
+**Etapa 0 (fundação técnica) concluída, verificada localmente e publicada.** O projeto está versionado em Git, com remote `origin` em `https://github.com/gui-gvs/gVIANAym.git`. A branch `main` foi enviada ao remoto, que estava vazio, sem force push. Último commit publicado: `45e7649`.
 
 Nenhuma funcionalidade de negócio existe ainda. Autenticação, cadastro, perfis, vínculos, treinos e demais módulos são as próximas etapas.
 
@@ -145,6 +145,7 @@ Os 22 itens da §21 de `gVIANAym-requisitos-para-Claude-Code.md` continuam pende
 24. **Limite de cobertura** não definido.
 25. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
 26. **Ambiente de Git no Windows:** o aviso de conversão de final de linha (LF/CRLF) aparece nos commits; não afeta o funcionamento, mas pode ser padronizado com `.gitattributes`.
+27. **`AGENTS.md` gerado pelo Next.js** existe na raiz, não versionado. O `next dev` e o `next build` o criam com regras do Next 16 (ler `node_modules/next/dist/docs/`). Conflita com o nome das diretrizes do projeto (`AGENTS-gVIANAym.md`, item 17). Decidir: versionar, ignorar no `.gitignore` ou remover, sabendo que o Next o recria a cada execução.
 
 ---
 

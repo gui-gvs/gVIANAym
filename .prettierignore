@@ -1,0 +1,13 @@
+.next
+node_modules
+coverage
+playwright-report
+test-results
+package-lock.json
+src/db/migrations
+AGENTS-gVIANAym.md
+ARQUITETURA-proposta-gVIANAym.md
+ARQUITETURA.md
+PROGRESSO.md
+RELATORIO-diagnostico-gVIANAym.md
+gVIANAym-requisitos-para-Claude-Code.md

@@ -43,6 +43,24 @@ Para subir o PostgreSQL local:
 docker compose -f docker/docker-compose.dev.yml --env-file .env.local up -d
 ```
 
+### Primeira execução (o cadastro depende disto)
+
+1. Em `.env.local`, preencha `DATABASE_URL` com um PostgreSQL em execução e `APP_SECRET` com um segredo de pelo menos 32 caracteres. Gere o segredo com:
+   ```bash
+   node -e "console.log(require(crypto).randomBytes(48).toString(base64url))"
+   ```
+2. Aplique as migrações no banco: `npm run db:migrate`. Sem isso, o cadastro falha porque as tabelas não existem.
+3. Rode `npm run dev` e abra http://localhost:3000/cadastro.
+
+**Como ler falhas no terminal:**
+
+- `config.invalid` com `detail`: variáveis obrigatórias ausentes ou inválidas. O nome delas está no `detail`.
+- `request.failed` com `detail=code=42P01`: tabela inexistente. Falta `npm run db:migrate`.
+- `request.failed` com `detail=code=ECONNREFUSED`: o PostgreSQL não está no endereço de `DATABASE_URL`.
+- `request.failed` com `detail=code=28P01`: usuário ou senha do banco incorretos.
+
+**Confirmação de e-mail simulada:** o projeto não envia e-mails reais (ADR-0014). Com `MAIL_TRANSPORT=demo`, o código de confirmação aparece na caixa de entrada simulada na própria tela de confirmação.
+
 ## Comandos
 
 | Comando                                   | O que faz                                                                                                      |

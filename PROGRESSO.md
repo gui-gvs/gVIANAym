@@ -11,7 +11,9 @@
 
 A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, entrada, recuperação de senha, área da conta (perfil, e-mail, senha, sessões e exclusão com prazo de recuperação). Ver seção 2 e seção 4.
 
-**Ainda não publicado na internet.** Hospedagem e provedor de e-mail continuam pendentes (seção 6.1).
+**Ainda não publicado na internet.** Hospedagem continua pendente (seção 6.1). O projeto é de estudo e demonstração: a confirmação de e-mail é simulada dentro do site (ADR-0014), sem provedor.
+
+**Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
 **Próxima etapa:** Etapa 2 (papéis e vínculos), depois que as pendências da seção 6 que a bloqueiam forem confirmadas.
 
@@ -26,6 +28,12 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Qualidade:** ESLint, Prettier, verificação de tipos, Vitest (com cobertura), Playwright (desktop e celular), CI no GitHub Actions.
 - **Identidade visual:** tokens RED CORE em `globals.css` e `tokens.ts`, com teste que impede divergência. Tema escuro. Tons intermediários e tipografia provisórios.
 - **Fundação:** configuração de ambiente validada (`src/shared/config/env.ts`), erros com formato único (`src/shared/errors/`), validação Zod, logger sem dados pessoais, envoltório de Route Handler, ator e autorização (`src/authorization/`), cliente do banco sob demanda, relógio injetável, estados de tela (`src/ui/patterns/`).
+### 2.3 Correção do cadastro com 500 e caixa de demonstração
+
+- **Causa do 500:** `getServerEnv` lançava `Error` quando `DATABASE_URL` e `APP_SECRET` faltavam. O tratador de rotas não reconhecia esse erro, respondia `INTERNAL_ERROR` e registrava só `request.failed`, sem causa. Reproduzido em 2026-12-21: `POST /api/v1/auth/signup` respondeu 500, e o erro isolado foi `Configuração de ambiente inválida: DATABASE_URL, APP_SECRET`.
+- **Correção:** `EnvConfigError` (503, com nomes das variáveis no log) e `detail` seguro nas falhas inesperadas: SQLSTATE ou código de rede, nunca a mensagem.
+- **Confirmação simulada (ADR-0014):** transporte `demo` grava o e-mail na tabela `demo_mailbox` (migração `0002`). A interface mostra a caixa simulada com o código nas telas de confirmação e de recuperação. Padrão fora de produção; recusado em produção.
+- **Formulários:** declaram `method="post"` e o botão só habilita após a hidratação. Antes, um envio antes do JavaScript carregar punha senha e CPF na URL (`/cadastro?...&password=...`). Coberto por teste E2E.
 - **Módulos:** 18 pastas de domínio em `src/modules/`. Os de `auth` e `users` estão implementados na Etapa 1; os demais são marcadores.
 
 ### 2.2 Etapa 1 (autenticação e perfis)
@@ -98,10 +106,10 @@ Máquina de desenvolvimento: Windows 11, Node 24, PostgreSQL 17.6 embarcado (`em
 | Formatação | `npm run format:check` | OK |
 | Lint | `npm run lint` | OK, sem avisos |
 | Tipos | `npm run typecheck` | OK |
-| Testes unitários | `npm test` | 12 arquivos, 80 testes, todos passando |
-| Testes de integração (PostgreSQL real) | `npm run test:integration` | 5 arquivos, 80 testes, todos passando |
-| Build de produção | `npm run build` | OK. Rotas de página: `/`, `/cadastro`, `/entrar`, `/verificar-email`, `/recuperar-senha`, `/recuperar-senha/redefinir`, `/conta`. Rotas de API: 16 |
-| Ponta a ponta | `npm run test:e2e` | 28 testes (14 por projeto: desktop e Pixel 7), todos passando |
+| Testes unitários | `npm test` | 12 arquivos, 89 testes, todos passando |
+| Testes de integração (PostgreSQL real) | `npm run test:integration` | 6 arquivos, 84 testes, todos passando (inclui `demo-mailbox.test.ts`) |
+| Build de produção | `npm run build` | OK, 23 rotas (páginas e API), incluindo `/api/v1/demo/mailbox` |
+| Ponta a ponta | `npm run test:e2e` | 32 testes (16 por projeto: desktop e Pixel 7), todos passando |
 
 **Divergência 73 × 79 (resolvida).** Um relatório anterior citava 79 testes de integração. A contagem executada naquela data era 73 (21 de conta, 28 de fluxos de autenticação, 13 de rotas e 11 de schema). O número 79 vinha de uma contagem feita antes de `tests/integration/account.test.ts` ser alterado por outra sessão. Hoje são 80: os 73 atuais mais 7 do limite de login (`tests/integration/login-throttle.test.ts`).
 
@@ -139,7 +147,7 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 ### 6.1 Bloqueiam a publicação
 
 1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Necessária antes de publicar; a Etapa 1 não publica nada.
-2. **Provedor de e-mail e domínio.** O envio por SMTP está implementado e configurável por `SMTP_URL`, `MAIL_FROM`; falta contratar o provedor. Sem ele, o cadastro não pode ser confirmado fora do ambiente de testes.
+2. **Provedor de e-mail e domínio: não necessário para a demonstração.** O projeto usa a caixa simulada (ADR-0014). O envio por SMTP continua implementado para uso futuro, configurável por `SMTP_URL` e `MAIL_FROM`.
 3. **Ícones e manifesto do PWA.** O PWA foi decidido (D-017, ADR-0009); falta o manifesto e os ícones do produto.
 4. **Idioma do código** (ADR-0004, D-016): aplicado provisoriamente (identificadores em inglês, interface em português). Precisa de confirmação.
 
@@ -156,14 +164,16 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 
 ### 6.3 Segurança e escopo da Etapa 1 (conhecidos)
 
-13. **Limite de tentativas de login por identificador: implementado (ADR-0013).** Trade-off: quem conhece o e-mail de uma conta consegue bloqueá-la por 15 minutos. Decisão de produto pendente: aceitar esse trade-off ou trocar por limite por IP.
-14. **Limite de tentativas por IP: não implementado.** Depende de definir em quais cabeçalhos de proxy a aplicação confia em produção. Em produção, o limite por IP é recomendado.
-15. **Exclusão física de contas: não implementada.** O pedido apenas desativa a conta e abre o prazo de recuperação de 7 dias (AGENTS §6). Nenhum dado é apagado. A execução depende da política de retenção (item 11).
-16. **Enumeração de contas no cadastro e na confirmação:** o cadastro informa que e-mail, usuário ou CPF já existe. Risco aceito provisoriamente (ADR-0012); decisão de produto pendente.
-17. **Rotação de `APP_SECRET`:** invalida códigos pendentes e exige recifrar os CPFs. Sem procedimento próprio ainda; documentado em `.env.example`.
-18. **Política de senha provisória:** 8 a 128 caracteres, sem regra de composição (ADR-0012). Confirmar.
-19. **Sessão provisória:** 14 dias, configurável por `SESSION_TTL_DAYS` (ADR-0012). Confirmar.
-20. **Acessibilidade:** preferências de texto maior, redução de animação e alto contraste são gravadas, mas ainda não alteram a aparência. Dependem do design da Base44 (item 25).
+13. **Confirmação de e-mail simulada (ADR-0014).** A posse do endereço não é verificada de fato. Não usar com e-mails reais de terceiros. Trocar para envio real exige apenas `MAIL_TRANSPORT=smtp`.
+
+14. **Limite de tentativas de login por identificador: implementado (ADR-0013).** Trade-off: quem conhece o e-mail de uma conta consegue bloqueá-la por 15 minutos. Decisão de produto pendente: aceitar esse trade-off ou trocar por limite por IP.
+15. **Limite de tentativas por IP: não implementado.** Depende de definir em quais cabeçalhos de proxy a aplicação confia em produção. Em produção, o limite por IP é recomendado.
+16. **Exclusão física de contas: não implementada.** O pedido apenas desativa a conta e abre o prazo de recuperação de 7 dias (AGENTS §6). Nenhum dado é apagado. A execução depende da política de retenção (item 11).
+17. **Enumeração de contas no cadastro e na confirmação:** o cadastro informa que e-mail, usuário ou CPF já existe. Risco aceito provisoriamente (ADR-0012); decisão de produto pendente.
+18. **Rotação de `APP_SECRET`:** invalida códigos pendentes e exige recifrar os CPFs. Sem procedimento próprio ainda; documentado em `.env.example`.
+19. **Política de senha provisória:** 8 a 128 caracteres, sem regra de composição (ADR-0012). Confirmar.
+20. **Sessão provisória:** 14 dias, configurável por `SESSION_TTL_DAYS` (ADR-0012). Confirmar.
+21. **Acessibilidade:** preferências de texto maior, redução de animação e alto contraste são gravadas, mas ainda não alteram a aparência. Dependem do design da Base44 (item 25).
 
 ### 6.4 Afetam permissões ou escopo
 
@@ -194,6 +204,7 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 - **Rate limiting no login:** implementado (ADR-0013), com as pendências 13 e 14.
 - **Testes de integração com PostgreSQL:** executados e no CI (`.github/workflows/ci.yml`).
 - **Divergência de 73 × 79 testes de integração:** explicada na seção 4.1.
+- **Cadastro com 500 sem configuração:** causa identificada e corrigida (seção 2.3). Ainda assim, o ambiente precisa de `DATABASE_URL`, `APP_SECRET` e `npm run db:migrate` para o cadastro funcionar.
 
 ---
 
@@ -238,4 +249,5 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-19 | Início oficial (Etapa 0) | Stack e arquitetura aprovadas. Fundação técnica construída e verificada, ADRs e publicação no GitHub. |
 | 2026-12-21 | Web app com PWA complementar | Produto definido como aplicação web (D-017, ADR-0009). |
 | 2026-12-21 | Revisão do schema e divergências | Schema corrigido (ADR-0011); ADR-0010 resolve a divergência entre ADR-0007, `AGENTS.md` e `AGENTS-gVIANAym.md`. |
+| 2026-12-21 | Correção do cadastro com 500 | Causa: configuração ausente (`DATABASE_URL`, `APP_SECRET`) virava 500 sem registro. Corrigido com 503 e diagnóstico seguro. Confirmação de e-mail simulada no site (ADR-0014). Formulários com POST e envio só após hidratação. |
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |

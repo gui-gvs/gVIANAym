@@ -12,11 +12,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Banco descartável do serviço PostgreSQL abaixo. Nome terminando em "_test" é exigido
+  # pelos testes de integração, que truncam tabelas.
+  TEST_DATABASE_URL: postgres://gvianaym:gvianaym-ci@localhost:5432/gvianaym_test
+  E2E_DATABASE_URL: postgres://gvianaym:gvianaym-ci@localhost:5432/gvianaym_e2e
+
 jobs:
   quality:
     name: Qualidade, tipos, testes e build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gvianaym
+          POSTGRES_PASSWORD: gvianaym-ci
+          POSTGRES_DB: gvianaym_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gvianaym -d gvianaym_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -37,8 +57,11 @@ jobs:
       - name: Verificação de tipos
         run: npm run typecheck
 
-      - name: Testes unitários e de integração
+      - name: Testes unitários
         run: npm run test:coverage
+
+      - name: Testes de integração com PostgreSQL
+        run: npm run test:integration
 
       - name: Build de produção
         run: npm run build
@@ -48,6 +71,20 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gvianaym
+          POSTGRES_PASSWORD: gvianaym-ci
+          POSTGRES_DB: gvianaym_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gvianaym -d gvianaym_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 

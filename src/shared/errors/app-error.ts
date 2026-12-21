@@ -7,9 +7,13 @@
 export const errorCodes = [
   "VALIDATION_ERROR",
   "UNAUTHENTICATED",
+  "EMAIL_NOT_VERIFIED",
   "FORBIDDEN",
   "NOT_FOUND",
   "CONFLICT",
+  "CODE_INVALID",
+  "RATE_LIMITED",
+  "SERVICE_UNAVAILABLE",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -17,11 +21,15 @@ export type ErrorCode = (typeof errorCodes)[number];
 
 const statusByCode: Record<ErrorCode, number> = {
   VALIDATION_ERROR: 400,
+  CODE_INVALID: 400,
   UNAUTHENTICATED: 401,
+  EMAIL_NOT_VERIFIED: 403,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
+  SERVICE_UNAVAILABLE: 503,
 };
 
 export interface FieldError {

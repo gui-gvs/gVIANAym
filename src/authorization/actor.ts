@@ -9,7 +9,7 @@ import { AppError } from "@/shared/errors/app-error";
  * adicionadas em `src/authorization/` nas próximas etapas, com testes
  * de matriz de permissões.
  */
-export type Actor = { kind: "anonymous" } | { kind: "user"; userId: string };
+export type Actor = { kind: "anonymous" } | { kind: "user"; userId: string; sessionId?: string };
 
 export type AuthenticatedActor = Extract<Actor, { kind: "user" }>;
 

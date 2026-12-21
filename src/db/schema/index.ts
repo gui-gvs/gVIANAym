@@ -60,10 +60,7 @@ export const users = pgTable(
     uniqueIndex("users_username_lower_unique").on(sql`lower(${t.username})`),
     uniqueIndex("users_cpf_hash_unique").on(t.cpfHash),
     check("users_email_normalized", sql`${t.email} = lower(${t.email})`),
-    check(
-      "users_username_format",
-      sql`${t.username} ~ '^[a-z0-9_.]{3,30}$'`,
-    ),
+    check("users_username_format", sql`${t.username} ~ '^[a-z0-9_.]{3,30}$'`),
     check(
       "users_deletion_consistency",
       sql`(${t.status} = 'active') OR (${t.deletionRequestedAt} IS NOT NULL)`,
@@ -128,13 +125,10 @@ export const verificationCodes = pgTable(
   ],
 );
 
-export const profiles = pgTable(
-  "profiles",
-  {
-    userId: uuid("user_id")
-      .primaryKey()
-      .references(() => users.id, { onDelete: "cascade" }),
-    notificationsEnabled: boolean("notifications_enabled").notNull().default(true),
-    accessibility: jsonb("accessibility").notNull().default({}),
-  },
-);
+export const profiles = pgTable("profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  notificationsEnabled: boolean("notifications_enabled").notNull().default(true),
+  accessibility: jsonb("accessibility").notNull().default({}),
+});

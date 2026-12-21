@@ -1,31 +1,73 @@
 import { describe, expect, it } from "vitest";
 import { getServerEnv } from "@/shared/config/env";
 
-describe("getServerEnv", () => {
-  it("aceita uma URL PostgreSQL válida e usa development como padrão", () => {
-    const env = getServerEnv({ DATABASE_URL: "postgres://user:pass@localhost:5432/db" });
+const secret = "x".repeat(32);
+const base = { DATABASE_URL: "postgres://user:pass@localhost:5432/db", APP_SECRET: secret };
 
-    expect(env.DATABASE_URL).toBe("postgres://user:pass@localhost:5432/db");
+describe("getServerEnv", () => {
+  it("aceita a configuração mínima e aplica os padrões", () => {
+    const env = getServerEnv(base);
+
     expect(env.NODE_ENV).toBe("development");
+    expect(env.SESSION_TTL_DAYS).toBe(14);
   });
 
   it("aceita o esquema postgresql://", () => {
-    expect(() => getServerEnv({ DATABASE_URL: "postgresql://u:p@h/db" })).not.toThrow();
+    expect(() => getServerEnv({ ...base, DATABASE_URL: "postgresql://u:p@h/db" })).not.toThrow();
   });
 
   it("falha citando apenas o nome da variável ausente, sem expor valores", () => {
-    expect(() => getServerEnv({})).toThrowError(/DATABASE_URL/);
+    expect(() => getServerEnv({ APP_SECRET: secret })).toThrowError(/DATABASE_URL/);
+  });
+
+  it("rejeita APP_SECRET curto, sem repetir o valor", () => {
+    let message = "";
+    try {
+      getServerEnv({ ...base, APP_SECRET: "curto-demais-segredo" });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain("APP_SECRET");
+    expect(message).not.toContain("curto-demais-segredo");
   });
 
   it("rejeita URL que não é PostgreSQL sem repetir o valor informado", () => {
     let message = "";
     try {
-      getServerEnv({ DATABASE_URL: "mysql://segredo-123@host/db" });
+      getServerEnv({ ...base, DATABASE_URL: "mysql://segredo-123@host/db" });
     } catch (error) {
       message = (error as Error).message;
     }
 
     expect(message).toContain("DATABASE_URL");
     expect(message).not.toContain("segredo-123");
+  });
+
+  it("exige MAIL_FROM quando há SMTP", () => {
+    expect(() => getServerEnv({ ...base, SMTP_URL: "smtp://h:587" })).toThrow(/MAIL_FROM/);
+    expect(() =>
+      getServerEnv({ ...base, SMTP_URL: "smtp://h:587", MAIL_FROM: "app@example.com" }),
+    ).not.toThrow();
+  });
+
+  it("recusa caixa de saída de e-mail em produção", () => {
+    expect(() =>
+      getServerEnv({
+        ...base,
+        NODE_ENV: "production",
+        MAIL_TRANSPORT: "outbox",
+        MAIL_OUTBOX_DIR: "/tmp/x",
+      }),
+    ).toThrow(/MAIL_TRANSPORT/);
+  });
+
+  it("exige diretório da caixa de saída quando ela está ativa", () => {
+    expect(() => getServerEnv({ ...base, MAIL_TRANSPORT: "outbox" })).toThrow(/MAIL_OUTBOX_DIR/);
+  });
+
+  it("limita a duração da sessão", () => {
+    expect(() => getServerEnv({ ...base, SESSION_TTL_DAYS: "0" })).toThrow(/SESSION_TTL_DAYS/);
+    expect(getServerEnv({ ...base, SESSION_TTL_DAYS: "30" }).SESSION_TTL_DAYS).toBe(30);
   });
 });

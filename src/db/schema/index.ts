@@ -1,9 +1,14 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
+  integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -11,63 +16,125 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+/**
+ * Schema do banco (Drizzle). Fonte de verdade da modelagem; as migrações
+ * SQL são geradas a partir daqui com `npm run db:generate` e versionadas em
+ * `src/db/migrations/`.
+ *
+ * Convenções:
+ * - Chaves primárias UUID geradas pelo banco.
+ * - Instantes em `timestamptz` (armazenados em UTC).
+ * - E-mail e username são únicos sem distinguir maiúsculas (índice sobre lower()).
+ * - Estados e limites são garantidos por CHECK, não apenas pela aplicação.
+ * - CPF nunca é armazenado em claro: apenas HMAC (para unicidade) e cifrado (para uso).
+ */
+
 export const accountStatus = pgEnum("account_status", ["active", "pending_deletion"]);
 export const accountRole = pgEnum("account_role", ["client", "trainer"]);
-export const verificationPurpose = pgEnum("verification_purpose", ["email", "password_reset", "email_change"]);
-
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  cpfHash: varchar("cpf_hash", { length: 64 }).notNull(),
-  cpfEncrypted: text("cpf_encrypted").notNull(),
-  fullName: varchar("full_name", { length: 160 }).notNull(),
-  birthDate: date("birth_date", { mode: "string" }).notNull(),
-  email: varchar("email", { length: 254 }).notNull(),
-  username: varchar("username", { length: 30 }).notNull(),
-  passwordHash: text("password_hash").notNull(),
-  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
-  status: accountStatus("status").notNull().default("active"),
-  deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
-  avatarUrl: text("avatar_url"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  uniqueIndex("users_email_unique").on(t.email),
-  uniqueIndex("users_username_lower_unique").on(t.username),
-  uniqueIndex("users_cpf_hash_unique").on(t.cpfHash),
+export const verificationPurpose = pgEnum("verification_purpose", [
+  "email",
+  "password_reset",
+  "email_change",
 ]);
 
-export const userRoles = pgTable("user_roles", {
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  role: accountRole("role").notNull(),
-  grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
-  grantedBy: uuid("granted_by").references(() => users.id),
-}, (t) => [uniqueIndex("user_roles_pk").on(t.userId, t.role)]);
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cpfHash: varchar("cpf_hash", { length: 64 }).notNull(),
+    cpfEncrypted: text("cpf_encrypted").notNull(),
+    fullName: varchar("full_name", { length: 160 }).notNull(),
+    birthDate: date("birth_date", { mode: "string" }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    username: varchar("username", { length: 30 }).notNull(),
+    passwordHash: text("password_hash").notNull(),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    status: accountStatus("status").notNull().default("active"),
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("users_email_lower_unique").on(sql`lower(${t.email})`),
+    uniqueIndex("users_username_lower_unique").on(sql`lower(${t.username})`),
+    uniqueIndex("users_cpf_hash_unique").on(t.cpfHash),
+    check("users_email_normalized", sql`${t.email} = lower(${t.email})`),
+    check(
+      "users_username_format",
+      sql`${t.username} ~ '^[a-z0-9_.]{3,30}$'`,
+    ),
+    check(
+      "users_deletion_consistency",
+      sql`(${t.status} = 'active') OR (${t.deletionRequestedAt} IS NOT NULL)`,
+    ),
+  ],
+);
 
-export const sessions = pgTable("sessions", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  revokedAt: timestamp("revoked_at", { withTimezone: true }),
-  userAgent: varchar("user_agent", { length: 500 }),
-}, (t) => [uniqueIndex("sessions_token_hash_unique").on(t.tokenHash), index("sessions_user_idx").on(t.userId)]);
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: accountRole("role").notNull(),
+    grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
+    grantedBy: uuid("granted_by").references(() => users.id),
+  },
+  (t) => [primaryKey({ name: "user_roles_pkey", columns: [t.userId, t.role] })],
+);
 
-export const verificationCodes = pgTable("verification_codes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  purpose: verificationPurpose("purpose").notNull(),
-  targetEmail: varchar("target_email", { length: 254 }).notNull(),
-  codeHash: varchar("code_hash", { length: 64 }).notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  attempts: varchar("attempts", { length: 1 }).notNull().default("0"),
-  lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),
-  consumedAt: timestamp("consumed_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("verification_codes_lookup_idx").on(t.userId, t.purpose, t.createdAt)]);
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    userAgent: varchar("user_agent", { length: 500 }),
+  },
+  (t) => [
+    uniqueIndex("sessions_token_hash_unique").on(t.tokenHash),
+    index("sessions_user_idx").on(t.userId),
+  ],
+);
 
-export const profiles = pgTable("profiles", {
-  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
-  notificationsEnabled: boolean("notifications_enabled").notNull().default(true),
-  accessibility: text("accessibility").notNull().default("{}"),
-});
+export const verificationCodes = pgTable(
+  "verification_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: verificationPurpose("purpose").notNull(),
+    /** E-mail para onde o código foi enviado (novo e-mail, na troca de e-mail). */
+    targetEmail: varchar("target_email", { length: 254 }).notNull(),
+    /** HMAC do código de seis dígitos. O código em claro nunca é armazenado. */
+    codeHash: varchar("code_hash", { length: 64 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }).notNull().defaultNow(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("verification_codes_lookup_idx").on(t.userId, t.purpose, t.createdAt),
+    check("verification_codes_attempts_range", sql`${t.attempts} >= 0`),
+    check("verification_codes_target_normalized", sql`${t.targetEmail} = lower(${t.targetEmail})`),
+  ],
+);
+
+export const profiles = pgTable(
+  "profiles",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    notificationsEnabled: boolean("notifications_enabled").notNull().default(true),
+    accessibility: jsonb("accessibility").notNull().default({}),
+  },
+);

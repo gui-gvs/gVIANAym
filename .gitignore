@@ -39,3 +39,6 @@ Thumbs.db
 
 # Deploy local
 .vercel
+
+# Dados temporários de testes (PostgreSQL embarcado)
+/.tmp/

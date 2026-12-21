@@ -1,6 +1,6 @@
 # ADR-0007: Instruções do Next.js e do projeto
 
-- **Estado:** Aceita
+- **Estado:** Substituída por ADR-0010 (o `AGENTS.md` passa a ser versionado como arquivo-ponte)
 - **Data:** 2026-12-19
 - **Origem:** instruções de continuidade e diagnóstico do repositório
 

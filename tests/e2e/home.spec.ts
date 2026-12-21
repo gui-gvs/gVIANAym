@@ -5,7 +5,8 @@ test("página inicial exibe a identidade do produto e a etapa atual", async ({ p
 
   await expect(page).toHaveTitle("gVIANAym");
   await expect(page.getByRole("heading", { level: 1, name: "gVIANAym" })).toBeVisible();
-  await expect(page.getByText("Etapa 0")).toBeVisible();
+  await expect(page.getByText("Etapa 1")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Criar conta" })).toBeVisible();
 });
 
 test("rota de saúde responde 200 com status ok", async ({ request }) => {

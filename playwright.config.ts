@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
@@ -23,10 +25,13 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
   ],
+  // Sobe PostgreSQL (externo via E2E_DATABASE_URL, ou embarcado), migra e inicia next dev
+  // com caixa de saída de e-mail em arquivos. Ver tests/e2e/support/run-app.mjs.
   webServer: {
-    command: `npm run dev -- --port ${port}`,
+    command: "node tests/e2e/support/run-app.mjs",
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: { PORT: String(port) },
   },
 });

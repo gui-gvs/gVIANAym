@@ -21,6 +21,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0010](0010-agents-md-como-ponte.md)          | AGENTS.md como arquivo-ponte versionado         | Aceita                              |
 | [0011](0011-schema-de-autenticacao.md)        | Schema de autenticação e integridade            | Aceita                              |
 | [0012](0012-seguranca-da-autenticacao.md)     | Segurança da autenticação                       | Aceita (itens provisórios marcados) |
+| [0013](0013-limite-de-tentativas-de-login.md) | Limite de tentativas de login por identificador | Aceita                              |
 
 ## Estados
 

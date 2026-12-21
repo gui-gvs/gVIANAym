@@ -255,7 +255,7 @@ Nota: `docs/` aqui é a pasta do repositório futuro. Os documentos atuais estã
 Lista completa e numerada na §6 de `ARQUITETURA-proposta-gVIANAym.md`. Resumo por bloqueio:
 
 - **Resolvido na Etapa 0:** aprovação da stack (D-003, D-013) e autorização para Git (D-013).
-- **Bloqueiam a Etapa 1:** hospedagem (não bloqueia o código, mas é necessária antes de publicar); provedor de e-mail e domínio; ícones do PWA (o PWA em si está decidido, D-017); idioma do código (D-010, aplicado provisoriamente em D-016); procedimento de verificação de e-mail (expiração, reenvio, tentativas).
+- **Bloqueiam a publicação (não o código da Etapa 1):** hospedagem; provedor de e-mail e domínio (o envio SMTP já está pronto, falta a conta); ícones do PWA (o PWA em si está decidido, D-017). Procedimento de verificação de e-mail definido em `docs/adr/0008` (provisório). Idioma do código (D-010, aplicado provisoriamente em D-016) continua pendente de confirmação.
 - **Bloqueiam a Etapa 2:** procedimento de ativação de personal.
 - **Bloqueiam a Etapa 3:** procedimento da biblioteca central; limites e provedor de mídia.
 - **Bloqueiam a Etapa 5:** fuso horário e horário da transição; regra para treinos que atravessam meia-noite.

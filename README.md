@@ -2,7 +2,7 @@
 
 Plataforma para personal trainers e alunos. Aplicação web, acessada pelo navegador, com interface responsiva: experiência do personal priorizada no desktop e do aluno no celular, com a identidade visual RED CORE. O aluno pode instalar a aplicação na tela inicial (PWA, recurso complementar). Não há aplicativo nativo Android ou iOS ([ADR-0009](docs/adr/0009-aplicacao-web-com-pwa.md)).
 
-> **Estado:** Etapa 0 — fundação técnica. Não há funcionalidade de negócio ainda (autenticação, perfis, vínculos e os demais módulos entram nas próximas etapas). Veja [PROGRESSO.md](PROGRESSO.md).
+> **Estado:** Etapa 1 concluída — cadastro com confirmação de e-mail, entrada com limite de tentativas, recuperação de senha, perfil, troca de e-mail e senha, sessões e pedido de exclusão com prazo de recuperação. Vínculos e os demais módulos entram nas próximas etapas. Veja [PROGRESSO.md](PROGRESSO.md).
 
 ## Documentação
 

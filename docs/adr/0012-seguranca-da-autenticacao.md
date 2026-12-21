@@ -55,7 +55,7 @@
 ## Consequências
 
 - Rotação de `APP_SECRET` invalida códigos pendentes e exige recifrar CPFs. Isso precisa de procedimento próprio antes de produção (pendência).
-- Sem limitação de taxa por IP/conta no login. Fica registrada como pendência de segurança (ver `PROGRESSO.md`).
+- Limitação de tentativas de login por identificador implementada (ADR-0013). Limite por IP continua pendente: depende de definir confiança nos cabeçalhos do proxy de produção.
 - Respostas de e-mail existente no cadastro: o cadastro informa "e-mail já cadastrado". Enumeração de contas é um risco aceito provisoriamente até decisão de produto.
 
 ## Alternativas consideradas

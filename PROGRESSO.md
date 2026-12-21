@@ -1,41 +1,62 @@
 # PROGRESSO — gVIANAym
 
-**Última atualização:** 2026-12-19
+**Última atualização:** 2026-12-21
 **Leia primeiro, nesta ordem:** `AGENTS-gVIANAym.md` → `gVIANAym-requisitos-para-Claude-Code.md` → `ARQUITETURA.md` → este arquivo.
 
 ---
 
 ## 1. Estado atual
 
-**Etapa 0 (fundação técnica) concluída.** A branch `main` e `origin/main` estavam no commit `7bbf8dd7a0d5d0ef6df3449d9fc8f8c7fd317ad6` quando este diagnóstico foi realizado. O commit `45e7649` citado anteriormente era um registro desatualizado.
+**Etapa 0 (fundação técnica) concluída. Etapa 1 (autenticação e perfis) implementada e verificada**, com interface no navegador, API, testes unitários, de integração com PostgreSQL e ponta a ponta (desktop e celular).
 
-Nenhuma funcionalidade de negócio estava implementada no commit de referência. As verificações locais do diagnóstico passaram: formatação, lint, TypeScript, 26 testes unitários e 4 testes E2E; build também passou. PostgreSQL não foi validado: Docker e `.env.local` não estavam disponíveis.
+A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, entrada, recuperação de senha, área da conta (perfil, e-mail, senha, sessões e exclusão com prazo de recuperação). Ver seção 2 e seção 4.
 
-**Estado de continuidade:** autorizado iniciar a Fase 1 de organização documental e a Etapa 1 de autenticação e perfis. O `AGENTS.md` local é o arquivo gerado pelo Next.js e deve ser mantido junto das regras completas de `AGENTS-gVIANAym.md`; veja ADR-0007.
+**Ainda não publicado na internet.** Hospedagem e provedor de e-mail continuam pendentes (seção 6.1).
 
-**Próxima etapa recomendada:** Etapa 1 (autenticação e perfis), depois de confirmar as pendências bloqueantes da seção 6.
+**Próxima etapa:** Etapa 2 (papéis e vínculos), depois que as pendências da seção 6 que a bloqueiam forem confirmadas.
 
 ---
 
-## 2. O que foi construído na Etapa 0
+## 2. O que foi construído
 
-- **Repositório:** Git inicializado na pasta do projeto, com histórico começando pelos documentos de planejamento (preservados sem alteração).
-- **Stack:** Next.js 16, React 19, TypeScript estrito, Tailwind CSS 4, shadcn/ui (base Radix), Drizzle ORM e Drizzle Kit, PostgreSQL 17 (Docker de desenvolvimento), Zod, TanStack Query, React Hook Form, Recharts, lucide-react.
+### 2.1 Etapa 0 (fundação)
+
+- **Repositório:** Git na pasta do projeto, com histórico começando pelos documentos de planejamento (preservados sem alteração).
+- **Stack:** Next.js 16, React 19, TypeScript estrito, Tailwind CSS 4, shadcn/ui (base Radix), Drizzle ORM e Drizzle Kit, PostgreSQL 17, Zod, TanStack Query, React Hook Form, Recharts, lucide-react.
 - **Qualidade:** ESLint, Prettier, verificação de tipos, Vitest (com cobertura), Playwright (desktop e celular), CI no GitHub Actions.
-- **Identidade visual:** tokens RED CORE em `globals.css` e `tokens.ts`, com teste que impede divergência. Tema escuro. Tons intermediários e tipografia marcados como provisórios.
-- **Fundação do código:**
-  - Configuração de ambiente validada (`src/shared/config/env.ts`).
-  - Erros com formato único e mensagens seguras (`src/shared/errors/`).
-  - Validação com Zod (`src/shared/validation/`).
-  - Logger restrito, sem dados pessoais (`src/shared/logging/`).
-  - Envoltório de Route Handler que converte erros (`src/shared/http/`).
-  - Ator e exigência de autenticação (`src/authorization/`).
-  - Cliente do banco criado sob demanda (`src/db/client.ts`).
-  - Relógio injetável para regras de data (`src/shared/time/`).
-  - Estados de carregamento, vazio e erro (`src/ui/patterns/`).
-- **Rota de API:** `GET /api/v1/health`, que responde sem acessar o banco.
-- **Módulos:** 18 pastas de domínio em `src/modules/` (ver seção 3), todas como marcadores, sem regra de negócio.
-- **Documentação:** `README.md`, `docs/adr/` (índice, modelo e 6 ADRs), `ARQUITETURA.md` atualizada (D-013 a D-016), este arquivo.
+- **Identidade visual:** tokens RED CORE em `globals.css` e `tokens.ts`, com teste que impede divergência. Tema escuro. Tons intermediários e tipografia provisórios.
+- **Fundação:** configuração de ambiente validada (`src/shared/config/env.ts`), erros com formato único (`src/shared/errors/`), validação Zod, logger sem dados pessoais, envoltório de Route Handler, ator e autorização (`src/authorization/`), cliente do banco sob demanda, relógio injetável, estados de tela (`src/ui/patterns/`).
+- **Módulos:** 18 pastas de domínio em `src/modules/`. Os de `auth` e `users` estão implementados na Etapa 1; os demais são marcadores.
+
+### 2.2 Etapa 1 (autenticação e perfis)
+
+**Backend (`src/modules/auth`, `src/modules/users`, `src/app/api/v1`):**
+
+- **Cadastro** com nome, data de nascimento, CPF, e-mail, usuário e senha. CPF validado; guardado como HMAC (unicidade) e cifrado com AES-256-GCM. Nunca em claro. Conflitos de e-mail, usuário ou CPF são informados por campo (ADR-0012, risco de enumeração aceito provisoriamente).
+- **Confirmação de e-mail** por código de 6 dígitos (HMAC, validade de 10 minutos, reenvio a cada 60 s, 5 tentativas por código). Cada código é único e vale só para a finalidade para a qual foi emitido (ADR-0008).
+- **Entrada** por e-mail ou usuário, com mensagem genérica para credenciais inválidas e comparação de tempo constante para contas inexistentes.
+- **Limite de tentativas de entrada** por identificador: 5 falhas em 15 minutos bloqueiam por 15 minutos, inclusive para identificadores inexistentes (ADR-0013). Ver seção 6.3 para o trade-off.
+- **Recuperação de senha** por código enviado ao e-mail da conta confirmada. A resposta é sempre a mesma, existindo ou não a conta. Trocar a senha encerra todas as sessões (ADR-0012).
+- **Sessões** em cookie `HttpOnly`, `SameSite=Lax`, `Secure` em produção. O banco guarda só o hash do token. Lista, encerramento individual e encerramento das outras sessões.
+- **Perfil:** nome, usuário, preferências de notificação e de acessibilidade. CPF e data de nascimento não são editáveis; a API rejeita esses campos em vez de ignorá-los.
+- **Senha:** troca exige a senha atual e encerra as outras sessões.
+- **E-mail:** troca em duas etapas. A senha atual envia o código ao novo endereço; o código confirma. Enquanto isso, o e-mail atual continua valendo.
+- **Exclusão de conta:** o pedido exige a senha atual, desativa a conta (`pending_deletion`) e abre prazo de recuperação de 7 dias, que pode ser cancelado. **Nenhum dado é apagado fisicamente** (ver seção 6.3).
+- **Proteção CSRF:** toda mutação exige `Content-Type: application/json` (ADR-0012).
+
+**Interface (`src/app`, `src/ui`):**
+
+- `/cadastro`, `/entrar`, `/verificar-email`, `/recuperar-senha`, `/recuperar-senha/redefinir`, `/conta`.
+- Formulários com React Hook Form e Zod. Os schemas são os mesmos do servidor (`src/shared/contracts/account.ts`). A validação no cliente é só orientação; o servidor valida tudo de novo.
+- Erros da API vão para o campo correspondente. Mensagem geral em `role="alert"`; sucesso em `p[role="status"]`.
+- Área da conta: duas colunas no desktop, uma coluna no celular. Sem sessão, redireciona para `/entrar`.
+- Padrão visual RED CORE mantido (tokens e componentes shadcn já existentes).
+
+**Infraestrutura:**
+
+- Migrações: `0000_init_auth` (schema de autenticação) e `0001_login_throttle` (limite de login).
+- E-mail: adaptador `smtp` (produção), `outbox` (arquivos, somente fora de produção) e `unavailable` (padrão; falha ao enviar, sem fingir envio).
+- Ambiente validado na inicialização, com erro que cita só os nomes das variáveis inválidas.
 
 ---
 
@@ -43,120 +64,145 @@ Nenhuma funcionalidade de negócio estava implementada no commit de referência.
 
 Os 16 domínios pedidos, mais `reports` e `audit` previstos em `ARQUITETURA.md` §6. Nomes de pasta em inglês (D-010).
 
-| Pasta | Domínio | Etapa prevista |
-|---|---|---|
-| `auth` | Autenticação | 1 |
-| `users` | Usuários e perfis | 1 |
-| `relationships` | Vínculos | 2 |
-| `trainers` | Personais | 2 |
-| `students` | Alunos | 2 |
-| `exercises` | Exercícios | 3 |
-| `libraries` | Bibliotecas | 3 |
-| `workouts` | Treinos | 4 |
-| `scheduling` | Programação | 5 |
-| `execution` | Execução | 5 |
-| `groups` | Grupos | 6 |
-| `classes` | Aulas | 6 |
-| `goals` | Metas | 7 |
-| `evolution` | Evolução | 7 |
-| `messaging` | Comunicação | 8 |
-| `reviews` | Avaliações | 9 |
-| `reports` | Relatórios | 10 |
-| `audit` | Auditoria | 11 |
-
-As etapas numeradas seguem `PROGRESSO.md` §8 (que segue `AGENTS` §11).
+| Pasta | Domínio | Etapa prevista | Estado |
+|---|---|---|---|
+| `auth` | Autenticação | 1 | Implementado |
+| `users` | Usuários e perfis | 1 | Implementado |
+| `relationships` | Vínculos | 2 | Marcador |
+| `trainers` | Personais | 2 | Marcador |
+| `students` | Alunos | 2 | Marcador |
+| `exercises` | Exercícios | 3 | Marcador |
+| `libraries` | Bibliotecas | 3 | Marcador |
+| `workouts` | Treinos | 4 | Marcador |
+| `scheduling` | Programação | 5 | Marcador |
+| `execution` | Execução | 5 | Marcador |
+| `groups` | Grupos | 6 | Marcador |
+| `classes` | Aulas | 6 | Marcador |
+| `goals` | Metas | 7 | Marcador |
+| `evolution` | Evolução | 7 | Marcador |
+| `messaging` | Comunicação | 8 | Marcador |
+| `reviews` | Avaliações | 9 | Marcador |
+| `reports` | Relatórios | 10 | Marcador |
+| `audit` | Auditoria | 11 | Marcador |
 
 ---
 
-## 4. Verificações executadas na Etapa 0
+## 4. Verificações
 
-Executadas em 2026-12-19, na máquina de desenvolvimento (Windows 11, Node 24.14.0):
+### 4.1 Etapa 1 (executadas em 2026-12-21)
+
+Máquina de desenvolvimento: Windows 11, Node 24, PostgreSQL 17.6 embarcado (`embedded-postgres`) para os testes de integração e E2E.
 
 | Verificação | Comando | Resultado |
 |---|---|---|
 | Formatação | `npm run format:check` | OK |
 | Lint | `npm run lint` | OK, sem avisos |
 | Tipos | `npm run typecheck` | OK |
-| Testes unitários e de integração | `npm run test:coverage` | 8 arquivos, 26 testes, todos passando |
-| Build de produção | `npm run build` | OK. Rotas: `/`, `/_not-found`, `/api/v1/health` |
-| Ponta a ponta | `npm run test:e2e` | 4 testes (página inicial e saúde da API, desktop e celular), todos passando |
+| Testes unitários | `npm test` | 12 arquivos, 80 testes, todos passando |
+| Testes de integração (PostgreSQL real) | `npm run test:integration` | 5 arquivos, 80 testes, todos passando |
+| Build de produção | `npm run build` | OK. Rotas de página: `/`, `/cadastro`, `/entrar`, `/verificar-email`, `/recuperar-senha`, `/recuperar-senha/redefinir`, `/conta`. Rotas de API: 16 |
+| Ponta a ponta | `npm run test:e2e` | 28 testes (14 por projeto: desktop e Pixel 7), todos passando |
 
-**Não executado:** testes de integração com PostgreSQL. Docker e PostgreSQL não estão instalados nesta máquina, então `docker/docker-compose.dev.yml` foi escrito mas não foi executado. Também não houve comparação visual com a Base44, porque não há capturas de tela (ver seção 6).
+**Divergência 73 × 79 (resolvida).** Um relatório anterior citava 79 testes de integração. A contagem executada naquela data era 73 (21 de conta, 28 de fluxos de autenticação, 13 de rotas e 11 de schema). O número 79 vinha de uma contagem feita antes de `tests/integration/account.test.ts` ser alterado por outra sessão. Hoje são 80: os 73 atuais mais 7 do limite de login (`tests/integration/login-throttle.test.ts`).
 
-**Cobertura:** 49% das linhas. Os módulos vazios e os componentes shadcn copiados aparecem como não cobertos. Não há limite mínimo configurado ainda.
+**Cobertura:** calculada por `npm run test:coverage` (somente unitários, que é a configuração atual). Não há limite mínimo configurado ainda (seção 6.6).
+
+**Não executado:** comparação visual com a Base44 (sem capturas de tela, seção 6.4). Verificação de Docker: `docker/docker-compose.dev.yml` foi atualizado mas não foi executado nesta máquina; o CI usa serviço PostgreSQL próprio.
+
+### 4.2 Etapa 0 (referência)
+
+Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 testes E2E e build, todos OK.
 
 ---
 
-## 5. Arquivos criados e modificados
+## 5. Arquivos principais
 
-**Criados (na raiz do repositório):** `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `next-env.d.ts` (gerado, ignorado pelo Git), `postcss.config.mjs`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `vitest.config.mts`, `playwright.config.ts`, `drizzle.config.ts`, `components.json`, `.gitignore`, `.env.example`, `README.md`, `docker/docker-compose.dev.yml`, `.github/workflows/ci.yml`, `docs/adr/*` (índice, modelo e 6 ADRs), `src/` e `tests/` (arquivos listados na seção 2 e na seção 3).
+- **Schema e migrações:** `src/db/schema/index.ts`; `src/db/migrations/0000_init_auth.sql` e `0001_login_throttle.sql`.
+- **Regras de autenticação:** `src/modules/auth/` (`service.ts`, `session.ts`, `verification.ts`, `login-throttle.ts`, `rules.ts`, `cookies.ts`).
+- **Regras da conta:** `src/modules/users/` (`service.ts`, `repository.ts`).
+- **Contratos compartilhados:** `src/shared/contracts/account.ts` (entrada) e `views.ts` (respostas).
+- **Segurança:** `src/shared/security/` (chaves derivadas, CPF, códigos, senhas com Argon2id).
+- **API:** `src/app/api/v1/` (rotas de auth, users, sessions e health).
+- **Interface:** `src/app/` (páginas), `src/ui/patterns/auth/`, `src/ui/patterns/account/`, `src/shared/http/api-client.ts`.
+- **Testes:** `tests/unit/`, `tests/integration/`, `tests/e2e/` (`support/run-app.mjs` sobe o ambiente E2E).
+- **Ambiente:** `.env.example`, `docker/docker-compose.dev.yml`, `.github/workflows/ci.yml`.
+- **Decisões:** `docs/adr/0008`, `0010`, `0011`, `0012` e `0013`.
 
-**Modificados:** `ARQUITETURA.md` (atualização de estado, decisões D-013 a D-016 e estrutura). `PROGRESSO.md` (este arquivo, reescrito preservando o histórico).
+**Não modificados:** `AGENTS-gVIANAym.md`, `gVIANAym-requisitos-para-Claude-Code.md`, `RELATORIO-diagnostico-gVIANAym.md`, `ARQUITETURA-proposta-gVIANAym.md`. Os documentos de planejamento estão em `.prettierignore`.
 
-**Não modificados:** `AGENTS-gVIANAym.md`, `gVIANAym-requisitos-para-Claude-Code.md`, `RELATORIO-diagnostico-gVIANAym.md`, `ARQUITETURA-proposta-gVIANAym.md`. Os documentos de planejamento foram excluídos da formatação do Prettier para não serem alterados.
-
-**Apagados:** nenhum arquivo do projeto. O scaffold do Next.js gerou um `AGENTS.md` próprio e uma pasta `.git` temporária; ambos foram descartados antes de qualquer commit.
-
-**Arquivos do template ainda presentes:** `public/*.svg` e `src/app/favicon.ico` são os padrões do Next.js e não fazem parte da identidade RED CORE. Devem ser substituídos quando houver o ícone do produto (pendência visual).
+**Apagados:** nenhum dado. Nenhuma exclusão física de conta foi implementada.
 
 ---
 
 ## 6. Pendências
 
-### 6.1 Bloqueiam a Etapa 1
+### 6.1 Bloqueiam a publicação
 
-1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Não bloqueia o código, mas é necessária antes de publicar.
-2. **Provedor de e-mail e domínio.** Necessário para verificação de cadastro e recuperação de senha.
-3. **PWA para o aluno:** decidido em 2026-12-21 como recurso complementar de instalação na tela inicial, sem app nativo (D-017, ADR-0009). Falta o manifesto e os ícones do produto.
+1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Necessária antes de publicar; a Etapa 1 não publica nada.
+2. **Provedor de e-mail e domínio.** O envio por SMTP está implementado e configurável por `SMTP_URL`, `MAIL_FROM`; falta contratar o provedor. Sem ele, o cadastro não pode ser confirmado fora do ambiente de testes.
+3. **Ícones e manifesto do PWA.** O PWA foi decidido (D-017, ADR-0009); falta o manifesto e os ícones do produto.
 4. **Idioma do código** (ADR-0004, D-016): aplicado provisoriamente (identificadores em inglês, interface em português). Precisa de confirmação.
-5. **Procedimento de verificação de e-mail:** expiração, reenvio e número de tentativas.
 
 ### 6.2 Bloqueiam etapas posteriores
 
-6. Procedimento de ativação de personal (Etapa 2).
-7. Procedimento da biblioteca central e limites de mídia (Etapa 3).
-8. Fuso horário, horário da transição e tratamento de treinos que atravessam meia-noite (Etapa 5).
-9. Forma de entrega das mensagens e acesso ao chat após encerramento (Etapa 8).
-10. Exigência de vínculo prévio e moderação das avaliações (Etapa 9).
-11. Modelos de relatório PDF e CSV (Etapa 10).
-12. Retenção legal (LGPD) e política de backup (Etapa 11).
-13. Política de bloqueio iniciado pelo aluno.
+5. Procedimento de ativação de personal (Etapa 2).
+6. Procedimento da biblioteca central e limites de mídia (Etapa 3).
+7. Fuso horário, horário da transição e tratamento de treinos que atravessam meia-noite (Etapa 5).
+8. Forma de entrega das mensagens e acesso ao chat após encerramento (Etapa 8).
+9. Exigência de vínculo prévio e moderação das avaliações (Etapa 9).
+10. Modelos de relatório PDF e CSV (Etapa 10).
+11. Retenção legal (LGPD) e política de backup (Etapa 11). **Bloqueia a exclusão física de contas**, que não será implementada antes disso.
+12. Política de bloqueio iniciado pelo aluno.
 
-### 6.3 Afetam permissões ou escopo
+### 6.3 Segurança e escopo da Etapa 1 (conhecidos)
 
-14. Um personal pode atribuir treino criado por outro personal? Não definido nos requisitos.
-15. Calendário e histórico de treinos do aluno: requisito §20 lista, `AGENTS` §5 não lista. Confirmar se entram na primeira versão.
-16. **Ordem de implementação:** `AGENTS` §11 e requisito §22 divergem (posição da revisão visual e de relatórios). Este registro segue o `AGENTS`. Confirmar.
-17. **Nome do arquivo de diretrizes:** o arquivo se chama `AGENTS-gVIANAym.md`, mas o texto e o requisito §22 se referem a `AGENTS.md`. Não renomeado. Decidir: renomear, ou manter o nome e atualizar as referências.
-18. **Módulos extras:** `reports` e `audit` foram incluídos além dos 16 pedidos (D-014). Confirmar.
+13. **Limite de tentativas de login por identificador: implementado (ADR-0013).** Trade-off: quem conhece o e-mail de uma conta consegue bloqueá-la por 15 minutos. Decisão de produto pendente: aceitar esse trade-off ou trocar por limite por IP.
+14. **Limite de tentativas por IP: não implementado.** Depende de definir em quais cabeçalhos de proxy a aplicação confia em produção. Em produção, o limite por IP é recomendado.
+15. **Exclusão física de contas: não implementada.** O pedido apenas desativa a conta e abre o prazo de recuperação de 7 dias (AGENTS §6). Nenhum dado é apagado. A execução depende da política de retenção (item 11).
+16. **Enumeração de contas no cadastro e na confirmação:** o cadastro informa que e-mail, usuário ou CPF já existe. Risco aceito provisoriamente (ADR-0012); decisão de produto pendente.
+17. **Rotação de `APP_SECRET`:** invalida códigos pendentes e exige recifrar os CPFs. Sem procedimento próprio ainda; documentado em `.env.example`.
+18. **Política de senha provisória:** 8 a 128 caracteres, sem regra de composição (ADR-0012). Confirmar.
+19. **Sessão provisória:** 14 dias, configurável por `SESSION_TTL_DAYS` (ADR-0012). Confirmar.
+20. **Acessibilidade:** preferências de texto maior, redução de animação e alto contraste são gravadas, mas ainda não alteram a aparência. Dependem do design da Base44 (item 25).
 
-### 6.4 Visuais
+### 6.4 Afetam permissões ou escopo
 
-19. Tons de cinza, tipografia e escala tipográfica: extrair da Base44. Hoje são provisórios (D-015).
-20. **Capturas de tela da Base44** das telas principais. Sem elas, a comparação visual não é possível. A gravação `Videos\Gravações de Tela\Gravação de Tela 2026-12-19 184228.mp4` existe, mas não foi lida: a sessão não tem ferramenta de extração de quadros de vídeo.
-21. Ícone e favicon do produto (hoje são os padrões do template).
+21. Um personal pode atribuir treino criado por outro personal? Não definido nos requisitos.
+22. Calendário e histórico de treinos do aluno: requisito §20 lista, `AGENTS` §5 não lista. Confirmar se entram na primeira versão.
+23. **Ordem de implementação:** `AGENTS` §11 e requisito §22 divergem (posição da revisão visual e de relatórios). Este registro segue o `AGENTS`. Confirmar.
+24. **Módulos extras:** `reports` e `audit` foram incluídos além dos 16 pedidos (D-014). Confirmar.
 
-### 6.5 Itens em aberto nos requisitos
+### 6.5 Visuais
 
-Os 22 itens da §21 de `gVIANAym-requisitos-para-Claude-Code.md` continuam pendentes, incluindo política de backup, limites de mídia, regras de presença e processo de exclusão de conta. Nenhum foi respondido por suposição.
+25. Tons de cinza, tipografia e escala tipográfica: extrair da Base44. Hoje são provisórios (D-015).
+26. **Capturas de tela da Base44** das telas principais. Sem elas, a comparação visual não é possível. A gravação `Videos\Gravações de Tela\Gravação de Tela 2026-12-19 184228.mp4` existe, mas não foi lida.
+27. Ícone e favicon do produto (hoje são os padrões do template).
 
-### 6.6 Pendências técnicas da Etapa 0
+### 6.6 Técnicas
 
-22. **Testes de integração com PostgreSQL** ainda não executados (Docker não instalado nesta máquina). Devem rodar antes da Etapa 1 ser concluída.
-23. **Hospedagem da imagem Docker** (Dockerfile) não criada, porque depende da hospedagem (item 1).
-24. **Limite de cobertura** não definido.
-25. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
-26. **Ambiente de Git no Windows:** o aviso de conversão de final de linha (LF/CRLF) aparece nos commits; não afeta o funcionamento, mas pode ser padronizado com `.gitattributes`.
-27. **`AGENTS.md` gerado pelo Next.js** existe na raiz, não versionado. O `next dev` e o `next build` o criam com regras do Next 16 (ler `node_modules/next/dist/docs/`). Conflita com o nome das diretrizes do projeto (`AGENTS-gVIANAym.md`, item 17). Decidir: versionar, ignorar no `.gitignore` ou remover, sabendo que o Next o recria a cada execução.
+28. **Limite de cobertura** não definido.
+29. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
+30. **Conversão de final de linha (LF/CRLF)** aparece nos commits no Windows; pode ser padronizada com `.gitattributes`.
+31. **Dockerfile** não criado, porque depende da hospedagem (item 1).
+32. **Testes de integração com `TEST_DATABASE_URL`:** o banco precisa terminar em `_test` (os testes truncam tabelas; o `global-setup` recusa outro nome).
+
+### 6.7 Resolvidas nesta etapa
+
+- **Schema de autenticação:** tipos corrigidos (`attempts` inteiro, chave composta em `user_roles`), CHECKs e índices (ADR-0011).
+- **Divergência entre ADR-0007, `AGENTS.md` e `AGENTS-gVIANAym.md`:** resolvida por ADR-0010. `AGENTS.md` é o arquivo-ponte versionado do Next.js; `AGENTS-gVIANAym.md` continua sendo a fonte das regras do produto. ADR-0007 está substituída.
+- **Procedimento de verificação de e-mail:** definido em ADR-0008 (código de 6 dígitos, 10 min, reenvio em 60 s, 5 tentativas), marcado como provisório.
+- **Rate limiting no login:** implementado (ADR-0013), com as pendências 13 e 14.
+- **Testes de integração com PostgreSQL:** executados e no CI (`.github/workflows/ci.yml`).
+- **Divergência de 73 × 79 testes de integração:** explicada na seção 4.1.
 
 ---
 
 ## 7. Como continuar em outro chat
 
-1. Ler `AGENTS-gVIANAym.md`, `ARQUITETURA.md` e este arquivo.
-2. Confirmar os itens 4 e 5 da seção 6.1 (idioma e verificação de e-mail) antes de começar a Etapa 1.
-3. Rodar `npm ci` e `npm run test:coverage` para confirmar que o ambiente está saudável.
-4. Começar a Etapa 1 (`auth` e `users`) com testes de permissão e de cadastro antes da interface.
+1. Ler `AGENTS-gVIANAym.md`, `ARQUITETURA.md`, `docs/adr/` e este arquivo.
+2. Confirmar os itens 4 (idioma) e 13 a 19 (segurança e política provisória) antes de publicar.
+3. Rodar `npm ci`, `npm test`, `npm run test:integration` e `npm run test:e2e` para confirmar que o ambiente está saudável. O E2E sobe PostgreSQL embarcado sozinho; não precisa de Docker.
+4. Começar a Etapa 2 (`relationships`, `trainers`, `students`) com testes de permissão antes da interface.
 
 ---
 
@@ -164,8 +210,8 @@ Os 22 itens da §21 de `gVIANAym-requisitos-para-Claude-Code.md` continuam pende
 
 Em ordem, cada etapa só começa após a anterior estar concluída (`AGENTS` §11):
 
-0. **Fundação técnica:** concluída (esta etapa).
-1. **Autenticação e perfis:** cadastro com verificação de e-mail, login, recuperação, sessões, perfil, exclusão de conta com estado.
+0. **Fundação técnica:** concluída.
+1. **Autenticação e perfis:** implementada e verificada (seção 4.1).
 2. **Papéis e vínculos:** ativação de personal, códigos de conexão, limite de dois personais, bloqueio, encerramento.
 3. **Bibliotecas:** central, particular, autorização entre personais, mídia.
 4. **Treinos:** CRUD, duplicação `clone N`, versões imutáveis, atribuição.
@@ -176,7 +222,7 @@ Em ordem, cada etapa só começa após a anterior estar concluída (`AGENTS` §1
 9. **Avaliações.**
 10. **Relatórios PDF e CSV.**
 11. **Segurança, auditoria e testes finais.**
-12. **Revisão visual e responsividade** (contínua desde a Etapa 1).
+12. **Revisão visual e responsividade** (contínua desde a Etapa 1; a comparação com a Base44 depende do item 26).
 
 Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa concluída.
 
@@ -187,6 +233,9 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | Data | Sessão | Resultado |
 |---|---|---|
 | 2026-12-19 | Diagnóstico inicial | Repositório não encontrado na época. Relatório `RELATORIO-diagnostico-gVIANAym.md` criado. |
-| 2026-12-19 | Proposta de arquitetura | Informado que o projeto é novo. Proposta completa em `ARQUITETURA-proposta-gVIANAym.md`. |
-| 2026-12-19 | Registro de progresso | `ARQUITETURA.md` e `PROGRESSO.md` criados. Nota de registro histórico adicionada à proposta original. |
-| 2026-12-19 | Início oficial (Etapa 0) | Arquitetura e stack aprovadas. Git inicializado, remote `origin` configurado, fundação técnica construída e verificada, ADRs e documentação criados. Publicação no GitHub. |
+| 2026-12-19 | Proposta de arquitetura | Proposta completa em `ARQUITETURA-proposta-gVIANAym.md`. |
+| 2026-12-19 | Registro de progresso | `ARQUITETURA.md` e `PROGRESSO.md` criados. |
+| 2026-12-19 | Início oficial (Etapa 0) | Stack e arquitetura aprovadas. Fundação técnica construída e verificada, ADRs e publicação no GitHub. |
+| 2026-12-21 | Web app com PWA complementar | Produto definido como aplicação web (D-017, ADR-0009). |
+| 2026-12-21 | Revisão do schema e divergências | Schema corrigido (ADR-0011); ADR-0010 resolve a divergência entre ADR-0007, `AGENTS.md` e `AGENTS-gVIANAym.md`. |
+| 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |

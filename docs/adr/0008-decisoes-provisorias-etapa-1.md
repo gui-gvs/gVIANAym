@@ -1,6 +1,6 @@
 # ADR-0008: Decisões provisórias de autenticação
 
-- **Estado:** Aceita para a Etapa 1
+- **Estado:** Aceita para a Etapa 1 (implementada: cadastro, verificação, entrada, recuperação, conta)
 - **Data:** 2026-12-19
 - **Origem:** autorização expressa do responsável
 

@@ -7,9 +7,11 @@
 
 ## 1. Estado atual
 
-**Etapa 0 (fundação técnica) concluída, verificada localmente e publicada.** O projeto está versionado em Git, com remote `origin` em `https://github.com/gui-gvs/gVIANAym.git`. A branch `main` foi enviada ao remoto, que estava vazio, sem force push. Último commit publicado: `45e7649`.
+**Etapa 0 (fundação técnica) concluída.** A branch `main` e `origin/main` estavam no commit `7bbf8dd7a0d5d0ef6df3449d9fc8f8c7fd317ad6` quando este diagnóstico foi realizado. O commit `45e7649` citado anteriormente era um registro desatualizado.
 
-Nenhuma funcionalidade de negócio existe ainda. Autenticação, cadastro, perfis, vínculos, treinos e demais módulos são as próximas etapas.
+Nenhuma funcionalidade de negócio estava implementada no commit de referência. As verificações locais do diagnóstico passaram: formatação, lint, TypeScript, 26 testes unitários e 4 testes E2E; build também passou. PostgreSQL não foi validado: Docker e `.env.local` não estavam disponíveis.
+
+**Estado de continuidade:** autorizado iniciar a Fase 1 de organização documental e a Etapa 1 de autenticação e perfis. O `AGENTS.md` local é o arquivo gerado pelo Next.js e deve ser mantido junto das regras completas de `AGENTS-gVIANAym.md`; veja ADR-0007.
 
 **Próxima etapa recomendada:** Etapa 1 (autenticação e perfis), depois de confirmar as pendências bloqueantes da seção 6.
 

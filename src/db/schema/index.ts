@@ -125,6 +125,21 @@ export const verificationCodes = pgTable(
   ],
 );
 
+/**
+ * Contagem de falhas de login por identificador (ADR-0013). A chave é um HMAC
+ * do identificador normalizado, para não guardar e-mail ou usuário em claro.
+ */
+export const loginThrottles = pgTable(
+  "login_throttles",
+  {
+    keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
+    failures: integer("failures").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (t) => [check("login_throttles_failures_range", sql`${t.failures} >= 0`)],
+);
+
 export const profiles = pgTable("profiles", {
   userId: uuid("user_id")
     .primaryKey()

@@ -3,6 +3,7 @@ import { AppError } from "@/shared/errors/app-error";
 import type { AppDeps } from "@/shared/deps";
 import { verificationMessage } from "@/shared/email/templates";
 import type { ProfileUpdateInput } from "@/shared/contracts/account";
+import type { AccountView } from "@/shared/contracts/views";
 import { decryptCpf, maskCpf } from "@/shared/security/cpf";
 import { hashPassword, verifyPassword } from "@/shared/security/password";
 import {
@@ -29,21 +30,7 @@ import {
  * um usuário não consiga alterar a conta de outro (AGENTS §6 e §10).
  */
 
-export interface AccountView {
-  id: string;
-  fullName: string;
-  username: string;
-  email: string;
-  emailVerified: boolean;
-  birthDate: string;
-  cpfMasked: string;
-  status: "active" | "pending_deletion";
-  deletionRequestedAt: string | null;
-  deletionDeadline: string | null;
-  roles: string[];
-  notificationsEnabled: boolean;
-  accessibility: Record<string, boolean>;
-}
+export type { AccountView } from "@/shared/contracts/views";
 
 async function loadOwnAccount(
   deps: AppDeps,

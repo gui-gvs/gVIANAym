@@ -11,6 +11,8 @@ export interface SecurityKeys {
   readonly cpfCipher: Buffer;
   /** HMAC dos códigos de verificação. */
   readonly codeHmac: Buffer;
+  /** HMAC do identificador de login, usado só para limitar tentativas (ADR-0013). */
+  readonly loginThrottle: Buffer;
 }
 
 const minimumSecretLength = 32;
@@ -36,6 +38,7 @@ export function deriveSecurityKeys(secret: string): SecurityKeys {
     cpfHash: derive(secret, "cpf-hash"),
     cpfCipher: derive(secret, "cpf-cipher"),
     codeHmac: derive(secret, "verification-code"),
+    loginThrottle: derive(secret, "login-throttle"),
   };
 }
 

@@ -7,6 +7,10 @@ export const CODE_VALIDITY_MS = 10 * 60 * 1000;
 export const RESEND_INTERVAL_MS = 60 * 1000;
 export const MAX_CODE_ATTEMPTS = 5;
 export const ACCOUNT_RECOVERY_DAYS = 7;
+/** Limite de tentativas de login por identificador (ADR-0013). */
+export const LOGIN_MAX_FAILURES = 5;
+export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+export const LOGIN_LOCK_MS = 15 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

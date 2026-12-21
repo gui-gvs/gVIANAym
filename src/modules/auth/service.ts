@@ -4,6 +4,7 @@ import { AppError } from "@/shared/errors/app-error";
 import type { AppDeps } from "@/shared/deps";
 import { verificationMessage } from "@/shared/email/templates";
 import { type LoginInput, type SignupInput } from "@/shared/contracts/account";
+import type { SessionsView, SessionView } from "@/shared/contracts/views";
 import { encryptCpf, hashCpf } from "@/shared/security/cpf";
 import { consumeDecoyVerification, hashPassword, verifyPassword } from "@/shared/security/password";
 import {
@@ -16,6 +17,12 @@ import {
 } from "@/modules/users/repository";
 import { listActiveSessions, revokeOwnSession, revokeSessions } from "@/modules/auth/repository";
 import { createSession, type CreatedSession } from "@/modules/auth/session";
+import {
+  assertLoginAllowed,
+  clearLoginFailures,
+  recordLoginFailure,
+  throttleKey,
+} from "@/modules/auth/login-throttle";
 import {
   codeOutcomeToError,
   consumeVerificationCode,
@@ -30,14 +37,6 @@ import {
  */
 
 type FailedOutcome = Exclude<CodeOutcome, { outcome: "ok" }>;
-
-export interface SessionPublic {
-  id: string;
-  createdAt: string;
-  expiresAt: string;
-  userAgent: string | null;
-  current: boolean;
-}
 
 /** Rejeita, dentro da transação, dados já usados por outra conta. */
 async function assertAvailable(
@@ -164,17 +163,25 @@ export async function login(
   input: LoginInput,
   userAgent: string | null,
 ): Promise<CreatedSession & { userId: string }> {
+  const key = throttleKey(deps.keys, input.identifier);
+  await assertLoginAllowed(deps.db, key, deps.clock());
+
   const user = await findUserByIdentifier(deps.db, input.identifier);
 
   if (!user) {
     await consumeDecoyVerification(input.password);
+    await recordLoginFailure(deps.db, key, deps.clock());
     throw invalidCredentials();
   }
 
   const passwordOk = await verifyPassword(user.passwordHash, input.password);
   if (!passwordOk) {
+    await recordLoginFailure(deps.db, key, deps.clock());
     throw invalidCredentials();
   }
+
+  // Senha correta zera a contagem, mesmo que o e-mail ainda não esteja confirmado.
+  await clearLoginFailures(deps.db, key);
 
   if (!user.emailVerifiedAt) {
     throw new AppError("EMAIL_NOT_VERIFIED", "Confirme seu e-mail antes de entrar.");
@@ -255,16 +262,12 @@ export async function confirmPasswordReset(
   }
 }
 
-export interface ListedSessions {
-  sessions: SessionPublic[];
-}
-
-export async function listSessions(deps: AppDeps, actor: Actor): Promise<ListedSessions> {
+export async function listSessions(deps: AppDeps, actor: Actor): Promise<SessionsView> {
   const user = requireAuthenticated(actor);
   const rows = await listActiveSessions(deps.db, user.userId, deps.clock());
 
   return {
-    sessions: rows.map((row) => ({
+    sessions: rows.map((row): SessionView => ({
       id: row.id,
       createdAt: row.createdAt.toISOString(),
       expiresAt: row.expiresAt.toISOString(),

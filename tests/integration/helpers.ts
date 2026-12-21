@@ -54,7 +54,7 @@ export function createTestContext(): TestContext {
 /** Esvazia todas as tabelas de conta entre os testes. */
 export async function resetDatabase(db: Database): Promise<void> {
   await db.execute(
-    sql`TRUNCATE TABLE profiles, verification_codes, sessions, user_roles, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE profiles, verification_codes, sessions, user_roles, users, login_throttles RESTART IDENTITY CASCADE`,
   );
 }
 

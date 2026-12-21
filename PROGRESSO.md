@@ -107,7 +107,7 @@ Executadas em 2026-12-19, na máquina de desenvolvimento (Windows 11, Node 24.14
 
 1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Não bloqueia o código, mas é necessária antes de publicar.
 2. **Provedor de e-mail e domínio.** Necessário para verificação de cadastro e recuperação de senha.
-3. **PWA para o aluno:** sim ou não. Recomendação: sim.
+3. **PWA para o aluno:** decidido em 2026-12-21 como recurso complementar de instalação na tela inicial, sem app nativo (D-017, ADR-0009). Falta o manifesto e os ícones do produto.
 4. **Idioma do código** (ADR-0004, D-016): aplicado provisoriamente (identificadores em inglês, interface em português). Precisa de confirmação.
 5. **Procedimento de verificação de e-mail:** expiração, reenvio e número de tentativas.
 

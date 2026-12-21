@@ -23,7 +23,8 @@ Até o fechamento da versão de 2026-12-19 (antes do início oficial), nenhuma d
 
 - Projeto **novo, do zero**. A pasta raiz é a raiz do repositório, que já está versionado com Git e vinculado a `origin` (ver `PROGRESSO.md`). Não há stack a preservar.
 - Aplicação real: banco persistente, autenticação, autorização no servidor, funcionalidades de ponta a ponta. Não é protótipo visual.
-- Duas experiências: **personal** (desktop/notebook) e **aluno** (celular, responsivo também em telas maiores).
+- **Aplicação web** (D-017): acesso pelo navegador, interface responsiva, backend e banco centralizados. Não há aplicativo nativo Android ou iOS. PWA é recurso complementar para instalar na tela inicial.
+- Duas experiências: **personal** (desktop/notebook, prioritário) e **aluno** (celular, prioritário, responsivo também em telas maiores).
 - Sem painel administrativo na primeira versão. Operações internas (ativar personal, alimentar biblioteca central) por procedimento controlado — [PENDENTE].
 - Sem planos, preços, cobrança nem limites comerciais — [PENDENTE]. Não há integração de pagamento neste escopo.
 - Base44 é **referência visual e de experiência**, não especificação funcional.
@@ -55,14 +56,14 @@ Até o fechamento da versão de 2026-12-19 (antes do início oficial), nenhuma d
 | CI/CD | GitHub Actions | [RECOMENDADO] |
 | Contêiner | Docker (imagem única da aplicação) | [RECOMENDADO] |
 | Hospedagem | Opção A1 (contêiner gerenciado + PostgreSQL gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel + PostgreSQL gerenciado) | [PENDENTE] — recomendação: A1 |
-| Aplicativo instalável (PWA) para o aluno | Sim ou não na primeira versão | [PENDENTE] — recomendação: sim |
+| Aplicativo instalável (PWA) para o aluno | Recurso complementar de instalação na tela inicial; sem app nativo (D-017, ADR-0009) | [DECIDIDO] — ícones e manifesto pendentes |
 
 **Estado após a Etapa 0:** os itens de Linguagem, Frontend, Estilo, Ícones, Estado do servidor, Formulários, Gráficos, Backend, Banco, ORM, Testes, Qualidade e CI/CD estão [DECIDIDOS] e instalados ou configurados (ver `docs/adr/0001-stack-aprovada.md`). Autenticação própria, pg-boss, mídia, e-mail, PDF e Docker de produção continuam **não instalados** e serão introduzidos nas etapas que os usam. A versão exata de cada pacote está em `package.json`.
 
 **Alternativas consideradas e não escolhidas:**
 - React (Vite) + NestJS + PostgreSQL (opção B): mais separação, mais infraestrutura. Reconsiderar se houver equipe de backend ou app nativo.
 - Serviço gerenciado de autenticação (Supabase Auth, Clerk): menos código, dependência de fornecedor e avaliação de LGPD necessária.
-- App nativo para o aluno (React Native/Expo): não recomendado na primeira versão.
+- App nativo para o aluno (React Native/Expo): descartado. O produto é aplicação web (D-017).
 
 ---
 
@@ -88,6 +89,7 @@ Formato: data, decisão, estado, origem. Decisões nunca são apagadas; se mudar
 | D-014 | 2026-12-19 | Módulos de domínio: 16 domínios pedidos pelo responsável (Autenticação, Usuários e perfis, Vínculos, Alunos, Personais, Exercícios, Bibliotecas, Treinos, Programação, Execução, Grupos, Aulas, Metas, Evolução, Comunicação, Avaliações), mais `reports` e `audit` previstos na §6. Nomes de pasta em inglês (D-010) | [DECIDIDO] — nomes [RECOMENDADO] | Instrução do responsável; §6 |
 | D-015 | 2026-12-19 | Tons de cartão, borda, secundário e texto apagado são derivados de branco com transparência, provisórios até a extração da Base44. Tipografia do sistema, provisória | [RECOMENDADO] — provisório | Etapa 0; `docs/adr/0003` |
 | D-016 | 2026-12-19 | Idioma aplicado provisoriamente (identificadores em inglês, interface em pt-BR) | [RECOMENDADO] — confirmar | `docs/adr/0004` |
+| D-017 | 2026-12-21 | O gVIANAym é uma **aplicação web**, não um app nativo Android ou iOS. Acesso pelo navegador, interface responsiva, backend e banco centralizados. Experiência desktop priorizada para o personal e mobile para o aluno. PWA como recurso complementar de instalação na tela inicial. Sem apps nativos separados. Stack Next.js, React e TypeScript mantida | [DECIDIDO] | Definição de produto do responsável; `docs/adr/0009` |
 
 ---
 
@@ -253,7 +255,7 @@ Nota: `docs/` aqui é a pasta do repositório futuro. Os documentos atuais estã
 Lista completa e numerada na §6 de `ARQUITETURA-proposta-gVIANAym.md`. Resumo por bloqueio:
 
 - **Resolvido na Etapa 0:** aprovação da stack (D-003, D-013) e autorização para Git (D-013).
-- **Bloqueiam a Etapa 1:** hospedagem (não bloqueia o código, mas é necessária antes de publicar); provedor de e-mail e domínio; PWA; idioma do código (D-010, aplicado provisoriamente em D-016); procedimento de verificação de e-mail (expiração, reenvio, tentativas).
+- **Bloqueiam a Etapa 1:** hospedagem (não bloqueia o código, mas é necessária antes de publicar); provedor de e-mail e domínio; ícones do PWA (o PWA em si está decidido, D-017); idioma do código (D-010, aplicado provisoriamente em D-016); procedimento de verificação de e-mail (expiração, reenvio, tentativas).
 - **Bloqueiam a Etapa 2:** procedimento de ativação de personal.
 - **Bloqueiam a Etapa 3:** procedimento da biblioteca central; limites e provedor de mídia.
 - **Bloqueiam a Etapa 5:** fuso horário e horário da transição; regra para treinos que atravessam meia-noite.

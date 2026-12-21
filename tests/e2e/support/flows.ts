@@ -5,7 +5,7 @@ import type { TestAccount } from "./accounts";
 /** Cadastro pela interface, confirmação com o código da caixa de saída. Termina em /conta. */
 export async function signUpAndVerify(page: Page, account: TestAccount): Promise<void> {
   await signUp(page, account);
-  const code = await waitForCode(account.email);
+  const code = await waitForCode(page.request, account.email);
   await page.getByLabel("Código de 6 dígitos", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Confirmar e entrar" }).click();
   await page.waitForURL("**/conta");

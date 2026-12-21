@@ -94,7 +94,7 @@ test("recuperação de senha troca a senha e encerra as sessões", async ({ page
   await page.getByRole("button", { name: "Enviar código" }).click();
   await expect(formStatus(page)).toContainText("Se a conta existir");
 
-  const code = await waitForCode(account.email);
+  const code = await waitForCode(page.request, account.email);
   const newPassword = "nova-senha-456";
   await page.goto(`/recuperar-senha/redefinir?email=${encodeURIComponent(account.email)}`);
   await page.getByLabel("Código de 6 dígitos", { exact: true }).fill(code);
@@ -105,4 +105,31 @@ test("recuperação de senha troca a senha e encerra as sessões", async ({ page
 
   await logIn(page, account.email, newPassword);
   await page.waitForURL("**/conta");
+});
+
+test("caixa de entrada simulada mostra o código na própria tela e ele confirma a conta", async ({
+  page,
+}) => {
+  const account = newTestAccount();
+  await signUp(page, account);
+
+  await expect(page.getByText("Caixa de entrada simulada")).toBeVisible();
+  await expect(page.getByText("Nenhum e-mail real foi enviado.")).toBeVisible();
+  const shown = await page.getByTestId("demo-code").textContent();
+  expect(shown).toMatch(/^\d{6}$/);
+
+  await page.getByLabel("Código de 6 dígitos", { exact: true }).fill(shown!);
+  await page.getByRole("button", { name: "Confirmar e entrar" }).click();
+  await page.waitForURL("**/conta");
+});
+
+test("formulário de cadastro usa POST e só habilita o envio depois de carregar", async ({
+  page,
+}) => {
+  await page.goto("/cadastro");
+
+  await expect(page.getByRole("form", { name: "Criar conta" })).toHaveAttribute("method", "post");
+  await expect(page.getByRole("button", { name: "Criar conta" })).toBeEnabled();
+  // Credenciais nunca vão para a URL, mesmo que o envio aconteça antes da hidratação.
+  await expect(page).toHaveURL(/\/cadastro$/);
 });

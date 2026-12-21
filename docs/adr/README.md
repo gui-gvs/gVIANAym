@@ -7,21 +7,22 @@ documentos de planejamento completos continuam na raiz do repositório:
 
 ## Índice
 
-| ADR                                           | Título                                          | Estado                              |
-| --------------------------------------------- | ----------------------------------------------- | ----------------------------------- |
-| [0001](0001-stack-aprovada.md)                | Stack aprovada                                  | Aceita                              |
-| [0002](0002-arquitetura-em-camadas.md)        | Arquitetura em camadas e módulos por domínio    | Aceita                              |
-| [0003](0003-tokens-red-core-e-tema-escuro.md) | Tokens RED CORE e tema escuro                   | Aceita                              |
-| [0004](0004-idioma-do-codigo.md)              | Idioma do código e da interface                 | Proposta (aplicada provisoriamente) |
-| [0005](0005-shadcn-ui-com-base-radix.md)      | shadcn/ui com base Radix                        | Aceita                              |
-| [0006](0006-erros-e-logs.md)                  | Formato único de erro e logs sem dados pessoais | Aceita                              |
-| [0007](0007-instrucoes-next-e-projeto.md)     | Instruções do Next.js e do projeto              | Substituída por ADR-0010            |
-| [0008](0008-decisoes-provisorias-etapa-1.md)  | Decisões provisórias de autenticação            | Aceita para a Etapa 1               |
-| [0009](0009-aplicacao-web-com-pwa.md)         | Aplicação web com PWA complementar              | Aceita                              |
-| [0010](0010-agents-md-como-ponte.md)          | AGENTS.md como arquivo-ponte versionado         | Aceita                              |
-| [0011](0011-schema-de-autenticacao.md)        | Schema de autenticação e integridade            | Aceita                              |
-| [0012](0012-seguranca-da-autenticacao.md)     | Segurança da autenticação                       | Aceita (itens provisórios marcados) |
-| [0013](0013-limite-de-tentativas-de-login.md) | Limite de tentativas de login por identificador | Aceita                              |
+| ADR                                                | Título                                          | Estado                              |
+| -------------------------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| [0001](0001-stack-aprovada.md)                     | Stack aprovada                                  | Aceita                              |
+| [0002](0002-arquitetura-em-camadas.md)             | Arquitetura em camadas e módulos por domínio    | Aceita                              |
+| [0003](0003-tokens-red-core-e-tema-escuro.md)      | Tokens RED CORE e tema escuro                   | Aceita                              |
+| [0004](0004-idioma-do-codigo.md)                   | Idioma do código e da interface                 | Proposta (aplicada provisoriamente) |
+| [0005](0005-shadcn-ui-com-base-radix.md)           | shadcn/ui com base Radix                        | Aceita                              |
+| [0006](0006-erros-e-logs.md)                       | Formato único de erro e logs sem dados pessoais | Aceita                              |
+| [0007](0007-instrucoes-next-e-projeto.md)          | Instruções do Next.js e do projeto              | Substituída por ADR-0010            |
+| [0008](0008-decisoes-provisorias-etapa-1.md)       | Decisões provisórias de autenticação            | Aceita para a Etapa 1               |
+| [0009](0009-aplicacao-web-com-pwa.md)              | Aplicação web com PWA complementar              | Aceita                              |
+| [0010](0010-agents-md-como-ponte.md)               | AGENTS.md como arquivo-ponte versionado         | Aceita                              |
+| [0011](0011-schema-de-autenticacao.md)             | Schema de autenticação e integridade            | Aceita                              |
+| [0012](0012-seguranca-da-autenticacao.md)          | Segurança da autenticação                       | Aceita (itens provisórios marcados) |
+| [0013](0013-limite-de-tentativas-de-login.md)      | Limite de tentativas de login por identificador | Aceita                              |
+| [0014](0014-simulacao-de-email-de-demonstracao.md) | Simulação de e-mail para demonstração           | Aceita (projeto de demonstração)    |
 
 ## Estados
 

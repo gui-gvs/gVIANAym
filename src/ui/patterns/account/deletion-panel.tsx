@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,6 +29,7 @@ export function DeletionPanel({
   account: AccountView;
   onChanged: () => void;
 }) {
+  const ready = useHydrated();
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const {
@@ -93,6 +95,7 @@ export function DeletionPanel({
           </>
         ) : (
           <form
+            method="post"
             noValidate
             onSubmit={handleSubmit(request)}
             className="flex flex-col gap-5"
@@ -105,7 +108,7 @@ export function DeletionPanel({
             <FormField id="deletionPassword" label="Senha atual" error={errors.password?.message}>
               <Input type="password" autoComplete="current-password" {...register("password")} />
             </FormField>
-            <Button type="submit" variant="destructive" disabled={isSubmitting}>
+            <Button type="submit" variant="destructive" disabled={isSubmitting || !ready}>
               Pedir exclusão da conta
             </Button>
           </form>

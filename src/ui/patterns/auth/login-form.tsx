@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +18,7 @@ type LoginValues = z.input<typeof loginSchema>;
 
 /** Entrada com e-mail ou usuário. Mensagem genérica para credenciais inválidas (ADR-0012). */
 export function LoginForm() {
+  const ready = useHydrated();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -47,6 +49,7 @@ export function LoginForm() {
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={handleSubmit(onSubmit)}
       className="flex flex-col gap-5"
@@ -69,7 +72,7 @@ export function LoginForm() {
         <Input type="password" autoComplete="current-password" {...register("password")} />
       </FormField>
 
-      <Button type="submit" size="lg" disabled={isSubmitting}>
+      <Button type="submit" size="lg" disabled={isSubmitting || !ready}>
         {isSubmitting ? "Entrando..." : "Entrar"}
       </Button>
 

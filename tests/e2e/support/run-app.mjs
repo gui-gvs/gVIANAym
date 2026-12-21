@@ -5,12 +5,10 @@
  * 1. Banco: usa E2E_DATABASE_URL se definida (CI); senão sobe um PostgreSQL
  *    embarcado temporário, removido ao encerrar.
  * 2. Aplica as migrações versionadas em src/db/migrations.
- * 3. E-mails vão para arquivos em .tmp/e2e-mail, de onde os testes leem os códigos.
- *    Essa caixa de saída só é permitida fora de produção (ADR-0012).
+ * 3. E-mails ficam na caixa de entrada simulada do banco (MAIL_TRANSPORT=demo, ADR-0014).
+ *    Os testes leem os códigos pela API /api/v1/demo/mailbox.
  * 4. Inicia `next dev` com esse ambiente. APP_SECRET é gerado a cada execução.
  *
- * Os testes leem o mesmo diretório: mantenha `E2E_MAIL_DIR` em sincronia com
- * tests/e2e/support/mail.ts.
  */
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -27,7 +25,6 @@ import EmbeddedPostgres from "embedded-postgres";
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const require = createRequire(import.meta.url);
 const port = Number(process.env.PORT ?? 3000);
-const mailDir = join(root, ".tmp", "e2e-mail");
 
 let embedded;
 let dataDir;
@@ -70,8 +67,7 @@ async function main() {
       ...process.env,
       DATABASE_URL: databaseUrl,
       APP_SECRET: randomBytes(32).toString("hex"),
-      MAIL_TRANSPORT: "outbox",
-      MAIL_OUTBOX_DIR: mailDir,
+      MAIL_TRANSPORT: "demo",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   });
@@ -88,8 +84,6 @@ async function main() {
   child.on("exit", (code) => shutdown(code ?? 0));
 }
 
-// Caixa de saída limpa a cada execução.
-await rm(mailDir, { recursive: true, force: true });
 main().catch(async (error) => {
   console.error("Falha ao preparar o ambiente E2E:", error);
   if (embedded) await embedded.stop().catch(() => {});

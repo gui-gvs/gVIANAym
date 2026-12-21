@@ -15,6 +15,13 @@
       "when": 1797884747608,
       "tag": "0001_login_throttle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797887517284,
+      "tag": "0002_demo_mailbox",
+      "breakpoints": true
     }
   ]
 }

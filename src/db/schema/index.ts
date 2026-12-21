@@ -140,6 +140,23 @@ export const loginThrottles = pgTable(
   (t) => [check("login_throttles_failures_range", sql`${t.failures} >= 0`)],
 );
 
+/**
+ * Caixa de entrada simulada (ADR-0014). Guarda os e-mails que a aplicação
+ * "enviou" no modo demo, para exibi-los na própria interface. Só é preenchida
+ * quando MAIL_TRANSPORT=demo, nunca em produção.
+ */
+export const demoMailbox = pgTable(
+  "demo_mailbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    recipient: varchar("recipient", { length: 254 }).notNull(),
+    subject: varchar("subject", { length: 200 }).notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("demo_mailbox_recipient_idx").on(t.recipient, t.createdAt)],
+);
+
 export const profiles = pgTable("profiles", {
   userId: uuid("user_id")
     .primaryKey()

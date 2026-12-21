@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -16,6 +17,7 @@ type SignupValues = z.input<typeof signupSchema>;
 
 /** Cadastro. Validação no cliente com o mesmo schema usado pela rota (AGENTS §7). */
 export function SignupForm() {
+  const ready = useHydrated();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -43,6 +45,7 @@ export function SignupForm() {
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={handleSubmit(onSubmit)}
       className="flex flex-col gap-5"
@@ -94,7 +97,7 @@ export function SignupForm() {
         <Input type="password" autoComplete="new-password" {...register("password")} />
       </FormField>
 
-      <Button type="submit" size="lg" disabled={isSubmitting}>
+      <Button type="submit" size="lg" disabled={isSubmitting || !ready}>
         {isSubmitting ? "Criando conta..." : "Criar conta"}
       </Button>
     </form>

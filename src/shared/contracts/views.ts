@@ -30,3 +30,15 @@ export interface SessionView {
 export interface SessionsView {
   sessions: SessionView[];
 }
+
+/** Mensagem da caixa de entrada simulada (modo demo, ADR-0014). */
+export interface DemoMessageView {
+  id: string;
+  subject: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface DemoMailboxView {
+  messages: DemoMessageView[];
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,6 +33,7 @@ export function ProfileForm({
   account: AccountView;
   onSaved: (account: AccountView) => void;
 }) {
+  const ready = useHydrated();
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const {
@@ -82,6 +84,7 @@ export function ProfileForm({
       </CardHeader>
       <CardContent>
         <form
+          method="post"
           noValidate
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
@@ -136,7 +139,7 @@ export function ProfileForm({
             <p>E-mail: {account.email}</p>
           </div>
 
-          <Button type="submit" disabled={isSubmitting || !isDirty}>
+          <Button type="submit" disabled={isSubmitting || !isDirty || !ready}>
             {isSubmitting ? "Salvando..." : "Salvar perfil"}
           </Button>
         </form>

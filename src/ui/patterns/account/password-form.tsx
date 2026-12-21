@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +17,7 @@ type PasswordValues = z.input<typeof changePasswordSchema>;
 
 /** Troca de senha. Exige a senha atual e encerra as outras sessões (ADR-0012). */
 export function PasswordForm() {
+  const ready = useHydrated();
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const {
@@ -56,6 +58,7 @@ export function PasswordForm() {
       </CardHeader>
       <CardContent>
         <form
+          method="post"
           noValidate
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
@@ -85,7 +88,7 @@ export function PasswordForm() {
             <Input type="password" autoComplete="new-password" {...register("newPassword")} />
           </FormField>
 
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !ready}>
             {isSubmitting ? "Alterando..." : "Alterar senha"}
           </Button>
         </form>

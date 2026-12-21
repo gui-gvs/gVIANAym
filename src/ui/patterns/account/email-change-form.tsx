@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,6 +22,7 @@ type ConfirmValues = z.input<typeof confirmEmailChangeSchema>;
  * o código confirma a troca. Enquanto não confirmar, o e-mail atual continua valendo.
  */
 export function EmailChangeForm({ onChanged }: { onChanged: () => void }) {
+  const ready = useHydrated();
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export function EmailChangeForm({ onChanged }: { onChanged: () => void }) {
 
         {pendingEmail ? (
           <form
+            method="post"
             noValidate
             onSubmit={confirm.handleSubmit(onConfirm)}
             className="flex flex-col gap-5"
@@ -91,12 +94,13 @@ export function EmailChangeForm({ onChanged }: { onChanged: () => void }) {
                 {...confirm.register("code")}
               />
             </FormField>
-            <Button type="submit" disabled={confirm.formState.isSubmitting}>
+            <Button type="submit" disabled={confirm.formState.isSubmitting || !ready}>
               Confirmar novo e-mail
             </Button>
           </form>
         ) : (
           <form
+            method="post"
             noValidate
             onSubmit={request.handleSubmit(onRequest)}
             className="flex flex-col gap-5"
@@ -120,7 +124,7 @@ export function EmailChangeForm({ onChanged }: { onChanged: () => void }) {
                 {...request.register("password")}
               />
             </FormField>
-            <Button type="submit" disabled={request.formState.isSubmitting}>
+            <Button type="submit" disabled={request.formState.isSubmitting || !ready}>
               Enviar código
             </Button>
           </form>

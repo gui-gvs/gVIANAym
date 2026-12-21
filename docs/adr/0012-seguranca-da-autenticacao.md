@@ -46,6 +46,7 @@
 - Adaptador SMTP (`nodemailer`) configurado por `SMTP_URL` e `MAIL_FROM`. Nenhum fornecedor é escolhido nesta etapa.
 - Se o envio não estiver configurado ou falhar, a operação é cancelada e responde `SERVICE_UNAVAILABLE`. Cadastro e troca de e-mail são feitos dentro de transação, para que o envio falho desfaça a operação.
 - Em testes, o envio é substituído por um transporte em memória.
+- Modo `demo` (ADR-0014): a mensagem é gravada numa caixa de entrada simulada no banco e exibida no próprio site. Não há envio real. Recusado em produção.
 
 ### Segredos
 

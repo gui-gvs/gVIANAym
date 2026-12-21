@@ -47,7 +47,7 @@ test("e-mail: troca só após confirmar o código enviado ao novo endereço", as
   await request.getByLabel("Senha atual", { exact: true }).fill(account.password);
   await request.getByRole("button", { name: "Enviar código" }).click();
 
-  const code = await waitForCode(newEmail);
+  const code = await waitForCode(page.request, newEmail);
   const confirm = page.getByRole("form", { name: "Confirmar novo e-mail" });
   await confirm.getByLabel("Código", { exact: true }).fill(code);
   await confirm.getByRole("button", { name: "Confirmar novo e-mail" }).click();

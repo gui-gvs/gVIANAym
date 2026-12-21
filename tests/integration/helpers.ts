@@ -46,6 +46,7 @@ export function createTestContext(): TestContext {
     keys: deriveSecurityKeys(randomBytes(32).toString("hex")),
     clock: clock.now,
     sessionTtlDays: 14,
+    demoMailbox: false,
   };
 
   return { db, deps, mailer, clock };
@@ -54,7 +55,7 @@ export function createTestContext(): TestContext {
 /** Esvazia todas as tabelas de conta entre os testes. */
 export async function resetDatabase(db: Database): Promise<void> {
   await db.execute(
-    sql`TRUNCATE TABLE profiles, verification_codes, sessions, user_roles, users, login_throttles RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE profiles, verification_codes, sessions, user_roles, users, login_throttles, demo_mailbox RESTART IDENTITY CASCADE`,
   );
 }
 

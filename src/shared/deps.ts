@@ -2,6 +2,7 @@ import { getDb, type Database } from "@/db/client";
 import { getServerEnv } from "@/shared/config/env";
 import { systemClock, type Clock } from "@/shared/time/clock";
 import { createMailerFromEnv, type Mailer } from "@/shared/email/mailer";
+import { resolveMailTransport } from "@/shared/config/env";
 import { deriveSecurityKeys, type SecurityKeys } from "@/shared/security/keys";
 
 /**
@@ -15,6 +16,8 @@ export interface AppDeps {
   keys: SecurityKeys;
   clock: Clock;
   sessionTtlDays: number;
+  /** Verdadeiro só no modo demo: habilita a caixa de entrada simulada (ADR-0014). */
+  demoMailbox: boolean;
 }
 
 let current: AppDeps | undefined;
@@ -23,9 +26,11 @@ let current: AppDeps | undefined;
 export function getAppDeps(): AppDeps {
   if (!current) {
     const env = getServerEnv();
+    const db = getDb();
     current = {
-      db: getDb(),
-      mailer: createMailerFromEnv(env),
+      db,
+      mailer: createMailerFromEnv(env, db),
+      demoMailbox: resolveMailTransport(env) === "demo",
       keys: deriveSecurityKeys(env.APP_SECRET),
       clock: systemClock,
       sessionTtlDays: env.SESSION_TTL_DAYS,

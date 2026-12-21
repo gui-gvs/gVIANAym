@@ -10,6 +10,11 @@ import {
 } from "@/shared/email/mailer";
 import { verificationMessage } from "@/shared/email/templates";
 import { getServerEnv } from "@/shared/config/env";
+import { DemoMailer } from "@/shared/email/demo-mailer";
+import type { Database } from "@/db/client";
+
+/** Banco não usado: a fábrica só guarda a referência. */
+const fakeDb = {} as Database;
 
 const base = {
   DATABASE_URL: "postgres://u:p@localhost:5432/db",
@@ -27,9 +32,9 @@ afterEach(async () => {
 });
 
 describe("transporte indisponível", () => {
-  it("falha com SERVICE_UNAVAILABLE sem configuração de e-mail", async () => {
-    const env = getServerEnv(base);
-    expect(createMailerFromEnv(env)).toBe(unavailableMailer);
+  it("falha com SERVICE_UNAVAILABLE em produção sem configuração de e-mail", async () => {
+    const env = getServerEnv({ ...base, NODE_ENV: "production" });
+    expect(createMailerFromEnv(env, fakeDb)).toBe(unavailableMailer);
 
     await expect(
       unavailableMailer.send({ to: "a@example.com", subject: "s", text: "t" }),
@@ -51,7 +56,19 @@ describe("caixa de saída em arquivos", () => {
 
   it("é escolhida pelo ambiente quando MAIL_TRANSPORT=outbox", () => {
     const env = getServerEnv({ ...base, MAIL_TRANSPORT: "outbox", MAIL_OUTBOX_DIR: dir });
-    expect(createMailerFromEnv(env)).toBeInstanceOf(OutboxMailer);
+    expect(createMailerFromEnv(env, fakeDb)).toBeInstanceOf(OutboxMailer);
+  });
+});
+
+describe("simulação de demonstração (ADR-0014)", () => {
+  it("é o padrão fora de produção quando nenhum transporte é configurado", () => {
+    const env = getServerEnv(base);
+    expect(createMailerFromEnv(env, fakeDb)).toBeInstanceOf(DemoMailer);
+  });
+
+  it("é escolhida pelo ambiente quando MAIL_TRANSPORT=demo", () => {
+    const env = getServerEnv({ ...base, MAIL_TRANSPORT: "demo" });
+    expect(createMailerFromEnv(env, fakeDb)).toBeInstanceOf(DemoMailer);
   });
 });
 

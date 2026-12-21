@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getServerEnv } from "@/shared/config/env";
+import { EnvConfigError, getServerEnv, resolveMailTransport } from "@/shared/config/env";
 
 const secret = "x".repeat(32);
 const base = { DATABASE_URL: "postgres://user:pass@localhost:5432/db", APP_SECRET: secret };
@@ -69,5 +69,38 @@ describe("getServerEnv", () => {
   it("limita a duração da sessão", () => {
     expect(() => getServerEnv({ ...base, SESSION_TTL_DAYS: "0" })).toThrow(/SESSION_TTL_DAYS/);
     expect(getServerEnv({ ...base, SESSION_TTL_DAYS: "30" }).SESSION_TTL_DAYS).toBe(30);
+  });
+});
+
+describe("transporte de e-mail por padrão (ADR-0014)", () => {
+  const base = { DATABASE_URL: "postgres://u:p@h/db", APP_SECRET: "x".repeat(32) };
+
+  it("usa demo fora de produção quando nada é configurado", () => {
+    expect(resolveMailTransport(getServerEnv(base))).toBe("demo");
+  });
+
+  it("usa unavailable em produção quando nada é configurado", () => {
+    expect(resolveMailTransport(getServerEnv({ ...base, NODE_ENV: "production" }))).toBe(
+      "unavailable",
+    );
+  });
+
+  it("recusa demo em produção, porque os códigos ficariam visíveis", () => {
+    expect(() => getServerEnv({ ...base, NODE_ENV: "production", MAIL_TRANSPORT: "demo" })).toThrow(
+      /MAIL_TRANSPORT/,
+    );
+  });
+
+  it("erro de configuração informa só os nomes das variáveis", () => {
+    try {
+      getServerEnv({});
+      throw new Error("deveria falhar");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvConfigError);
+      expect((error as EnvConfigError).invalidVariables).toEqual(
+        expect.arrayContaining(["DATABASE_URL", "APP_SECRET"]),
+      );
+      expect((error as Error).message).not.toContain("x".repeat(8));
+    }
   });
 });

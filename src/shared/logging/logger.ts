@@ -8,6 +8,11 @@
 export interface LogContext {
   event: string;
   code?: string;
+  /**
+   * Diagnóstico técnico seguro: nomes de variáveis de ambiente ou códigos de erro
+   * (SQLSTATE, código de rede). Nunca mensagens de erro, que podem conter SQL ou dados.
+   */
+  detail?: string;
 }
 
 type Level = "info" | "warn" | "error";

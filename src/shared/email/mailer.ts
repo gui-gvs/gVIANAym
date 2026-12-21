@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import { AppError } from "@/shared/errors/app-error";
-import type { ServerEnv } from "@/shared/config/env";
+import type { Database } from "@/db/client";
+import { resolveMailTransport, type ServerEnv } from "@/shared/config/env";
+import { DemoMailer } from "@/shared/email/demo-mailer";
 
 /**
  * Envio de e-mail por adaptador configurável (ADR-0008, ADR-0012).
@@ -89,14 +91,17 @@ export function createSmtpMailer(url: string, from: string): Mailer {
 }
 
 /** Escolhe o transporte a partir do ambiente validado. */
-export function createMailerFromEnv(env: ServerEnv): Mailer {
-  const transport = env.MAIL_TRANSPORT ?? (env.SMTP_URL ? "smtp" : "unavailable");
+export function createMailerFromEnv(env: ServerEnv, db: Database): Mailer {
+  const transport = resolveMailTransport(env);
 
   if (transport === "smtp" && env.SMTP_URL && env.MAIL_FROM) {
     return createSmtpMailer(env.SMTP_URL, env.MAIL_FROM);
   }
   if (transport === "outbox" && env.MAIL_OUTBOX_DIR) {
     return new OutboxMailer(env.MAIL_OUTBOX_DIR);
+  }
+  if (transport === "demo") {
+    return new DemoMailer(db);
   }
 
   return unavailableMailer;

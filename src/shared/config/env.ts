@@ -5,6 +5,26 @@ import { z } from "zod";
  * Nomes e descrições estão em `.env.example`. Valores nunca são
  * registrados em logs nem incluídos em mensagens de erro.
  */
+
+/** Modo de entrega de e-mails. Ver ADR-0012 (outbox) e ADR-0014 (demo). */
+export type MailTransport = "smtp" | "outbox" | "demo" | "unavailable";
+
+/**
+ * Configuração ausente ou inválida. Erro dedicado para que a camada HTTP
+ * responda 503 com o nome das variáveis, e não um 500 genérico.
+ */
+export class EnvConfigError extends Error {
+  readonly invalidVariables: readonly string[];
+
+  constructor(invalidVariables: readonly string[]) {
+    super(
+      `Configuração de ambiente inválida: ${invalidVariables.join(", ")}. Consulte .env.example.`,
+    );
+    this.name = "EnvConfigError";
+    this.invalidVariables = invalidVariables;
+  }
+}
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -18,8 +38,8 @@ const serverEnvSchema = z
     APP_SECRET: z.string().min(32, { message: "deve ter pelo menos 32 caracteres" }),
     /** Duração da sessão em dias. Valor provisório (ADR-0012). */
     SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
-    /** Como os e-mails são entregues. Padrão: smtp se SMTP_URL existir, senão unavailable. */
-    MAIL_TRANSPORT: z.enum(["smtp", "outbox", "unavailable"]).optional(),
+    /** Como os e-mails são entregues. Padrão: ver `resolveMailTransport`. */
+    MAIL_TRANSPORT: z.enum(["smtp", "outbox", "demo", "unavailable"]).optional(),
     SMTP_URL: z
       .string()
       .refine((value) => /^smtps?:\/\//.test(value), {
@@ -31,7 +51,7 @@ const serverEnvSchema = z
     MAIL_OUTBOX_DIR: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
-    const transport = env.MAIL_TRANSPORT ?? (env.SMTP_URL ? "smtp" : "unavailable");
+    const transport = resolveMailTransport(env);
 
     if (transport === "smtp" && !env.SMTP_URL) {
       ctx.addIssue({
@@ -45,6 +65,13 @@ const serverEnvSchema = z
         code: "custom",
         path: ["MAIL_FROM"],
         message: "obrigatória quando há envio por SMTP",
+      });
+    }
+    if (transport === "demo" && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAIL_TRANSPORT"],
+        message: "demo não é permitido em produção: códigos ficariam visíveis na interface",
       });
     }
     if (transport === "outbox") {
@@ -68,7 +95,19 @@ const serverEnvSchema = z
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 /**
- * Lê e valida o ambiente do servidor. Falha de forma explícita, citando
+ * Transporte efetivo. Sem MAIL_TRANSPORT: smtp se SMTP_URL existir; fora de
+ * produção, demo (simulação de e-mail, ADR-0014); em produção, unavailable.
+ */
+export function resolveMailTransport(
+  env: Pick<ServerEnv, "MAIL_TRANSPORT" | "SMTP_URL" | "NODE_ENV">,
+): MailTransport {
+  if (env.MAIL_TRANSPORT) return env.MAIL_TRANSPORT;
+  if (env.SMTP_URL) return "smtp";
+  return env.NODE_ENV === "production" ? "unavailable" : "demo";
+}
+
+/**
+ * Lê e valida o ambiente do servidor. Falha com EnvConfigError que cita
  * apenas os NOMES das variáveis inválidas.
  */
 export function getServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
@@ -76,9 +115,7 @@ export function getServerEnv(source: Record<string, string | undefined> = proces
 
   if (!parsed.success) {
     const invalid = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
-    throw new Error(
-      `Configuração de ambiente inválida: ${invalid.join(", ")}. Consulte .env.example.`,
-    );
+    throw new EnvConfigError(invalid);
   }
 
   return parsed.data;

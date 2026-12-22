@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import {
   CartesianGrid,
   Line,
@@ -58,6 +59,7 @@ export function EvolutionSection({ mode }: { mode: Mode }) {
     queryKey: keyOf(mode),
     queryFn: () => apiRequest<{ measurements: MeasurementView[] }>(pathOf(mode)),
   });
+  useSessionGuard(query.error);
   const refresh = () => queryClient.invalidateQueries({ queryKey: keyOf(mode) });
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -27,6 +28,7 @@ export function TrainerReviews({ trainerId }: { trainerId: string }) {
     queryKey: key,
     queryFn: () => apiRequest<TrainerReviewsView>(`/trainers/${trainerId}/reviews`),
   });
+  useSessionGuard(query.error);
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
 
   if (query.isPending) return <LoadingState title="Carregando perfil…" />;

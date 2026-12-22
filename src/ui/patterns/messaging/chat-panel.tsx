@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -32,6 +33,7 @@ export function ChatPanel({ mode }: { mode: "student" | "trainer" }) {
       apiRequest<{ chats: ChatSummaryView[] }>(mode === "student" ? "/me/chats" : "/trainer/chats"),
     refetchInterval: POLL_INTERVAL_MS,
   });
+  useSessionGuard(chats.error);
 
   if (chats.isPending) return <LoadingState title="Carregando conversas…" />;
   if (chats.isError)
@@ -122,6 +124,7 @@ function Thread({ mode, counterpartId }: { mode: "student" | "trainer"; counterp
     queryFn: () => apiRequest<ThreadPayload>(path),
     refetchInterval: POLL_INTERVAL_MS,
   });
+  useSessionGuard(thread.error);
 
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -46,6 +47,7 @@ export function GoalsSection({ mode }: { mode: Mode }) {
     queryKey: keyOf(mode),
     queryFn: () => apiRequest<{ goals: GoalView[] }>(pathOf(mode)),
   });
+  useSessionGuard(query.error);
 
   return (
     <Card>

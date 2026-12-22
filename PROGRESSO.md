@@ -172,6 +172,8 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Migration 0011:** aditiva (tabela `audit_events`).
 - **Decisões:** ADR-0024.
 - **Pendências:** CSP com nonce; retenção por categoria e exclusão física; política de backup; tela da trilha; limpeza de exclusões vencidas.
+- **Verificação final (2026-12-22):** unitários 107 de 107; integração 200 de 200; E2E Playwright 40 de 40 (desktop e mobile); `npm run build` concluído sem erros; typecheck e ESLint limpos; `npm audit --omit=dev` sem vulnerabilidades.
+- **Correção na verificação:** visitante que abre área do aluno ou do personal é levado ao login (hook `useSessionGuard`), não fica em tela de erro.
 
 ## 3. Estrutura de módulos
 

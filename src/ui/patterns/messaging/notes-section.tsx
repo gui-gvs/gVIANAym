@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -33,6 +34,7 @@ export function TrainerNotesSection({ studentId }: { studentId: string }) {
     queryKey: key,
     queryFn: () => apiRequest<{ notes: NoteView[] }>(`/trainer/students/${studentId}/notes`),
   });
+  useSessionGuard(query.error);
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
 
   return (
@@ -176,6 +178,7 @@ export function StudentNotesSection() {
     queryKey: ["me", "notes"],
     queryFn: () => apiRequest<{ notes: NoteView[] }>("/me/notes"),
   });
+  useSessionGuard(query.error);
 
   return (
     <Card>

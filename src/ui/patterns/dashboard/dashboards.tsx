@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
@@ -30,6 +31,7 @@ export function TrainerDashboard() {
     queryKey: ["dashboard", "trainer"],
     queryFn: () => apiRequest<TrainerDashboardView>("/dashboard/trainer"),
   });
+  useSessionGuard(query.error);
 
   if (query.isPending) return <LoadingState title="Carregando o painel…" />;
   if (query.isError) return <ErrorState />;

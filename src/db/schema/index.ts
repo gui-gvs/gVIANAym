@@ -759,3 +759,68 @@ export const measurements = pgTable(
     ),
   ],
 );
+
+/**
+ * Mensagens de texto entre personal e aluno (REQUISITOS §15.1). Cada linha
+ * pertence a um par personal-aluno, que pode ter tido vários vínculos ao longo
+ * do tempo. O histórico é preservado: encerrar o vínculo só impede novas
+ * mensagens (ADR-0021).
+ */
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("messages_thread_idx").on(t.trainerId, t.studentId, t.createdAt),
+    check("messages_body_not_blank", sql`length(btrim(${t.body})) > 0`),
+    check("messages_body_size", sql`length(${t.body}) <= 2000`),
+    check(
+      "messages_sender_in_thread",
+      sql`${t.senderId} = ${t.trainerId} OR ${t.senderId} = ${t.studentId}`,
+    ),
+  ],
+);
+
+export const noteKind = pgEnum("note_kind", ["observation", "notice"]);
+export const noteVisibility = pgEnum("note_visibility", ["private", "student"]);
+
+/**
+ * Observações e avisos do personal para o aluno (REQUISITOS §15.2). A
+ * visibilidade é escolhida pelo autor em cada anotação: `private` fica só com
+ * o personal; `student` também aparece para o aluno. Remoção é lógica (`archivedAt`).
+ */
+export const notes = pgTable(
+  "notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: noteKind("kind").notNull(),
+    visibility: noteVisibility("visibility").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("notes_student_idx").on(t.studentId, t.trainerId, t.createdAt),
+    check("notes_body_not_blank", sql`length(btrim(${t.body})) > 0`),
+    check("notes_body_size", sql`length(${t.body}) <= 2000`),
+  ],
+);

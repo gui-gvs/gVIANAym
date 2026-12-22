@@ -29,6 +29,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0018](0018-programacao-e-execucao-de-treinos.md) | Programação, execução e status de treinos | Aceita (regra de datas a confirmar) |
 | [0019](0019-grupos-aulas-e-comunicados.md) | Grupos, aulas compartilhadas e comunicados | Aceita (canal de notificação pendente) |
 | [0020](0020-metas-e-evolucao.md) | Metas e evolução | Aceita |
+| [0021](0021-chat-e-observacoes.md) | Chat e observações | Aceita |
 
 ## Estados
 

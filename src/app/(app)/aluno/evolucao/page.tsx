@@ -10,10 +10,19 @@ export default function StudentEvolutionPage() {
       description="Registre suas medidas, acompanhe os gráficos e gerencie suas metas."
       wide
     >
-      <div className="flex flex-col gap-8">
-        <ExportLinks scope={{ kind: "student" }} />
-        <EvolutionSection mode={{ kind: "student" }} />
-        <GoalsSection mode={{ kind: "student" }} />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="min-w-0">
+          <EvolutionSection mode={{ kind: "student" }} />
+        </div>
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-6">
+          <GoalsSection mode={{ kind: "student" }} />
+          <div className="rounded-xl border p-4">
+            <p className="mb-3 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+              Exportar
+            </p>
+            <ExportLinks scope={{ kind: "student" }} />
+          </div>
+        </aside>
       </div>
     </PageShell>
   );

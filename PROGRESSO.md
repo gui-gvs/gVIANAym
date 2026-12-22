@@ -175,6 +175,15 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Verificação final (2026-12-22):** unitários 107 de 107; integração 200 de 200; E2E Playwright 40 de 40 (desktop e mobile); `npm run build` concluído sem erros; typecheck e ESLint limpos; `npm audit --omit=dev` sem vulnerabilidades.
 - **Correção na verificação:** visitante que abre área do aluno ou do personal é levado ao login (hook `useSessionGuard`), não fica em tela de erro.
 
+### 2.14 Rodada visual (Base44): shell, telas e Modo aluno
+
+- Shell do personal com busca global (alunos, treinos e exercícios; atalho "/" ou Ctrl+K) e atalho "Modo aluno".
+- Modo aluno (decisão do responsável): prévia somente leitura da área do aluno na moldura do celular, com aviso visível e saída. Usa rotas de leitura do personal (`/assignments?studentId=`, medidas e metas do aluno). Não executa treinos, não altera cargas, não muda sessão, papel nem permissões.
+- Execução do treino (aluno): cronômetro com pausa e retomada, cargas por série, série concluída persistida (migração 0012, coluna `completed`), navegação entre exercícios e finalização com resumo.
+- Início do aluno: saudação pelo horário de Brasília, treino atual, resumo de evolução e metas com dados reais.
+- Painel do personal, alunos, treinos, biblioteca, editor (resumo lateral), evolução, grupos e configurações reorganizados em cartões, listas e seções. Telas de autenticação em cartão centralizado.
+- Limitações conhecidas: aulas não têm horário no modelo, então a coluna de programação da captura 05 não foi implementada; o cabeçalho de busca e o layout de comparação visual foram verificados por capturas, não por revisão pixel a pixel.
+
 ## 3. Estrutura de módulos
 
 Os 16 domínios pedidos, mais `reports` e `audit` previstos em `ARQUITETURA.md` §6. Nomes de pasta em inglês (D-010).
@@ -378,6 +387,7 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-22 | Rodada visual (Base44) | Execução do treino, início do aluno, painel e listas do personal, Modo aluno (somente leitura), busca global, editor com resumo, configurações e autenticação. Ver seção 2.14. |
 | 2026-12-22 | Etapa 11 (segurança, auditoria e fechamento) | Trilha de auditoria sem dados pessoais, cabeçalhos de segurança, navegação entre áreas, início com dados reais. ADR-0024. |
 | 2026-12-22 | Etapa 10 (relatórios e exportação) | PDF e CSV com permissões de leitura; CSV compatível com Excel pt-BR; modelos provisórios. ADR-0023. |
 | 2026-12-22 | Etapa 9 (avaliações de personais) | Avaliação com vínculo prévio (ativo ou encerrado), uma por par, resposta do personal, perfil público com iniciais. ADR-0022. |

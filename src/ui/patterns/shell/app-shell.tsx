@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { GlobalSearch } from "@/ui/patterns/shell/global-search";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dumbbell,
+  Eye,
   FileText,
   House,
   Library,
@@ -51,6 +53,7 @@ const trainerNav: NavItem[] = [
   { href: "/personal/mensagens", label: "Mensagens", icon: MessageSquare },
   { href: "/personal/avaliacoes", label: "Avaliações", icon: Star },
   { href: "/personal/relatorios", label: "Relatórios", icon: FileText },
+  { href: "/personal/modo-aluno", label: "Modo aluno", icon: Eye },
   { href: "/conta", label: "Configurações", icon: Settings },
 ];
 
@@ -227,6 +230,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
+            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 md:px-8">
+              <GlobalSearch />
+              <Link
+                href="/personal/modo-aluno"
+                className="hidden shrink-0 items-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm font-medium text-white/80 hover:bg-white/10 sm:inline-flex"
+              >
+                <Eye aria-hidden className="size-4" /> Modo aluno
+              </Link>
+            </div>
             <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">{children}</main>
           </div>
         </div>

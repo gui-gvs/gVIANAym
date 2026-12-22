@@ -18,6 +18,7 @@ import {
   scheduleLabels,
 } from "@/ui/patterns/workouts/workout-query";
 import { groupKeys } from "@/ui/patterns/groups/groups-panel";
+import { initialsOf } from "@/ui/patterns/shell/app-shell";
 import { ApiError, apiRequest } from "@/shared/http/api-client";
 import type { AnnouncementView, GroupMemberView, GroupView } from "@/shared/contracts/groups";
 import type { WorkoutView } from "@/shared/contracts/workouts";
@@ -96,10 +97,20 @@ export function GroupDetail({ groupId }: { groupId: string }) {
                     key={member.studentId}
                     className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    <span>
-                      {member.studentName}{" "}
-                      <span className="text-muted-foreground">@{member.studentUsername}</span>
-                      {member.blocked ? <Badge>Bloqueado</Badge> : null}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary"
+                      >
+                        {initialsOf(member.studentName)}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{member.studentName}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          @{member.studentUsername}
+                        </span>
+                      </span>
+                      {member.blocked ? <Badge variant="outline">Bloqueado</Badge> : null}
                     </span>
                     {!group.archived ? (
                       <Button
@@ -208,9 +219,10 @@ export function GroupDetail({ groupId }: { groupId: string }) {
             ) : (
               <ul className="space-y-2">
                 {announcements.data?.announcements.map((item) => (
-                  <li key={item.id} className="rounded-md border p-3">
-                    <p className="whitespace-pre-line">{item.body}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                  <li key={item.id} className="rounded-xl border bg-muted/30 p-4">
+                    <p className="text-[11px] tracking-widest text-primary uppercase">Comunicado</p>
+                    <p className="mt-2 whitespace-pre-line leading-relaxed">{item.body}</p>
+                    <p className="mt-3 text-xs text-muted-foreground">
                       {formatDateTime(item.createdAt)}
                     </p>
                   </li>

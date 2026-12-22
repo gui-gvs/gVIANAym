@@ -83,7 +83,7 @@ export function GroupsPanel() {
           <ul className="grid gap-3 md:grid-cols-2">
             {query.data.groups.map((group) => (
               <li key={group.id}>
-                <Card>
+                <Card className="h-full transition-colors hover:border-primary/50">
                   <CardHeader>
                     <CardTitle className="text-base">{group.name}</CardTitle>
                   </CardHeader>

@@ -18,11 +18,11 @@ import { AppError } from "@/shared/errors/app-error";
 import {
   findActiveRelationship,
   findUserPublicName,
+  hasEverBeenLinked,
   listActiveRelationshipsOfTrainer,
 } from "@/modules/relationships/repository";
 import {
   findNote,
-  hasEverBeenLinked,
   insertMessage,
   insertNote,
   lastMessagesByPair,

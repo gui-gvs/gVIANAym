@@ -824,3 +824,42 @@ export const notes = pgTable(
     check("notes_body_size", sql`length(${t.body}) <= 2000`),
   ],
 );
+
+/**
+ * Avaliação pública de personal pelo aluno (REQUISITOS §16). Cada par
+ * aluno-personal tem no máximo uma avaliação, que pode ser editada, mas não
+ * duplicada. A remoção pelo aluno é lógica (`removedAt`) e mantém o par ocupado.
+ * O personal responde uma vez por avaliação (ADR-0022).
+ */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    comment: text("comment").notNull(),
+    replyBody: text("reply_body"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("reviews_one_per_pair_unique").on(t.trainerId, t.studentId),
+    index("reviews_trainer_idx").on(t.trainerId, t.removedAt),
+    check("reviews_rating_range", sql`${t.rating} BETWEEN 1 AND 5`),
+    check("reviews_comment_not_blank", sql`length(btrim(${t.comment})) > 0`),
+    check("reviews_comment_size", sql`length(${t.comment}) <= 1000`),
+    check("reviews_reply_size", sql`${t.replyBody} IS NULL OR length(${t.replyBody}) <= 1000`),
+    check(
+      "reviews_reply_consistency",
+      sql`(${t.replyBody} IS NULL) = (${t.repliedAt} IS NULL)`,
+    ),
+    check("reviews_not_self", sql`${t.trainerId} <> ${t.studentId}`),
+  ],
+);

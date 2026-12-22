@@ -49,6 +49,20 @@ export async function findActiveRelationship(
   return row;
 }
 
+/** Se houve algum vínculo (ativo ou encerrado) entre o par. */
+export async function hasEverBeenLinked(
+  db: DbOrTx,
+  trainerId: string,
+  studentId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: relationships.id })
+    .from(relationships)
+    .where(and(eq(relationships.trainerId, trainerId), eq(relationships.studentId, studentId)))
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function findRelationshipById(
   db: DbOrTx,
   id: string,

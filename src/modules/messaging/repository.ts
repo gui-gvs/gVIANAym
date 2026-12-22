@@ -59,20 +59,6 @@ export async function listTrainersEverLinked(db: DbOrTx, studentId: string) {
     .where(eq(relationships.studentId, studentId));
 }
 
-/** Se houve algum vínculo (ativo ou encerrado) entre o par. */
-export async function hasEverBeenLinked(
-  db: DbOrTx,
-  trainerId: string,
-  studentId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: relationships.id })
-    .from(relationships)
-    .where(and(eq(relationships.trainerId, trainerId), eq(relationships.studentId, studentId)))
-    .limit(1);
-  return row !== undefined;
-}
-
 export async function findNote(db: DbOrTx, id: string): Promise<NoteRecord | undefined> {
   const [row] = await db.select().from(notes).where(eq(notes.id, id)).limit(1);
   return row;

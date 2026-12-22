@@ -30,6 +30,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0019](0019-grupos-aulas-e-comunicados.md) | Grupos, aulas compartilhadas e comunicados | Aceita (canal de notificação pendente) |
 | [0020](0020-metas-e-evolucao.md) | Metas e evolução | Aceita |
 | [0021](0021-chat-e-observacoes.md) | Chat e observações | Aceita |
+| [0022](0022-avaliacoes-de-personais.md) | Avaliações de personais | Aceita (moderação pendente) |
 
 ## Estados
 

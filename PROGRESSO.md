@@ -15,9 +15,9 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 
 **Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
-**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). **Etapa 4 (treinos e atribuições) implementada e verificada** (seção 2.6). **Etapa 5 (programação e execução) implementada e verificada** (seção 2.7). **Etapa 6 (grupos, aulas e comunicados) implementada e verificada** (seção 2.8). **Etapa 8 (chat e observações) implementada e verificada** (seção 2.10). Upload de mídia e canal de notificação continuam pendentes.
+**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). **Etapa 4 (treinos e atribuições) implementada e verificada** (seção 2.6). **Etapa 5 (programação e execução) implementada e verificada** (seção 2.7). **Etapa 6 (grupos, aulas e comunicados) implementada e verificada** (seção 2.8). **Etapa 9 (avaliações de personais) implementada e verificada** (seção 2.11). Upload de mídia e canal de notificação continuam pendentes.
 
-**Próxima etapa:** Etapa 9 (avaliações de personais).
+**Próxima etapa:** Etapa 10 (relatórios PDF e CSV).
 
 ---
 
@@ -142,6 +142,15 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Migration 0009:** aditiva (tabelas `messages` e `notes`).
 - **Decisões:** ADR-0021. Pendências: tempo real, paginação, confirmação do bloqueio para envio do personal.
 - **Verificação:** 8 testes de integração de chat e observações.
+
+### 2.11 Etapa 9 (avaliações de personais)
+
+- **Quem avalia:** aluno que teve vínculo com o personal, ativo ou encerrado (regra do responsável, ADR-0022). Uma avaliação por par; editar, não duplicar.
+- **Remoção** pelo aluno é lógica e mantém o par ocupado. Só o personal avaliado responde.
+- **Exibição:** perfil público em `/personais/[id]` com média, quantidade e iniciais do aluno. Moderação e denúncia continuam pendentes.
+- **Migration 0010:** aditiva (tabela `reviews`).
+- **Decisões:** ADR-0022.
+- **Verificação:** 7 testes de integração de avaliações.
 
 ## 3. Estrutura de módulos
 
@@ -346,6 +355,7 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-22 | Etapa 9 (avaliações de personais) | Avaliação com vínculo prévio (ativo ou encerrado), uma por par, resposta do personal, perfil público com iniciais. ADR-0022. |
 | 2026-12-22 | Etapa 8 (chat e observações) | Chat de texto com histórico; encerramento impede envio e tira acesso do personal; observações com visibilidade por anotação. ADR-0021. |
 | 2026-12-22 | Etapa 7 (metas e evolução) | Metas pessoais compartilháveis, metas do personal com responsável, medidas e gráficos, leitura pelo personal só com vínculo ativo. ADR-0020. |
 | 2026-12-21 | Etapa 6 (grupos, aulas e comunicados) | Grupos com vínculo e bloqueio, atribuição a grupo em lote, aula com exercícios por aluno (tudo ou nada), comunicados com preferência. ADR-0019. Canal de notificação pendente. |

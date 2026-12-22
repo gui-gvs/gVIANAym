@@ -149,7 +149,7 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 1. **Hospedagem:** A1 (contêiner gerenciado), A2 (VM com Docker Compose) ou A3 (Vercel). Recomendação: A1. Necessária antes de publicar; a Etapa 1 não publica nada.
 2. **Provedor de e-mail e domínio: não necessário para a demonstração.** O projeto usa a caixa simulada (ADR-0014). O envio por SMTP continua implementado para uso futuro, configurável por `SMTP_URL` e `MAIL_FROM`.
 3. **Ícones e manifesto do PWA.** O PWA foi decidido (D-017, ADR-0009); falta o manifesto e os ícones do produto.
-4. **Idioma do código** (ADR-0004, D-016): aplicado provisoriamente (identificadores em inglês, interface em português). Precisa de confirmação.
+4. **Idioma:** resolvido em 2026-12-21. Interface, mensagens, botões e formulários em português brasileiro; identificadores de código em inglês (ADR-0004, D-016).
 
 ### 6.2 Bloqueiam etapas posteriores
 
@@ -185,16 +185,27 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 ### 6.5 Visuais
 
 25. Tons de cinza, tipografia e escala tipográfica: extrair da Base44. Hoje são provisórios (D-015).
-26. **Capturas de tela da Base44** das telas principais. Sem elas, a comparação visual não é possível. A gravação `Videos\Gravações de Tela\Gravação de Tela 2026-12-19 184228.mp4` existe, mas não foi lida.
-27. Ícone e favicon do produto (hoje são os padrões do template).
+26. **Capturas de tela da Base44:** recebidas (10 imagens) e organizadas em `docs/referencias/base44/` (inventário em `INVENTARIO.md`). Resolvido.
+27. **Ícone, favicon e logotipo oficial:** pendentes. Usa-se uma marca provisória (`src/ui/patterns/brand/logo.tsx`) até o logotipo em SVG ser fornecido. Não bloqueia o desenvolvimento.
+28. **Mídia dos exercícios** (fotos ou vídeos de execução) e **fotos de perfil:** pendentes. Enquanto isso, perfis usam iniciais e exercícios usam uma representação provisória sem mídia.
 
 ### 6.6 Técnicas
 
-28. **Limite de cobertura** não definido.
-29. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
-30. **Conversão de final de linha (LF/CRLF)** aparece nos commits no Windows; pode ser padronizada com `.gitattributes`.
-31. **Dockerfile** não criado, porque depende da hospedagem (item 1).
-32. **Testes de integração com `TEST_DATABASE_URL`:** o banco precisa terminar em `_test` (os testes truncam tabelas; o `global-setup` recusa outro nome).
+29. **Limite de cobertura** não definido.
+30. **Proteção da branch `main`** e revisão obrigatória de pull request: não configuradas (dependem de decisão do responsável no GitHub).
+31. **Conversão de final de linha (LF/CRLF)** aparece nos commits no Windows; pode ser padronizada com `.gitattributes`.
+32. **Dockerfile** não criado, porque depende da hospedagem (item 1).
+33. **Testes de integração com `TEST_DATABASE_URL`:** o banco precisa terminar em `_test` (os testes truncam tabelas; o `global-setup` recusa outro nome).
+34. **`npm test` falhou com "Cannot read properties of undefined (reading 'config')"** em 2026-12-21, em todos os suites, mesmo com o código correto. Chamando `node node_modules/vitest/vitest.mjs run` (e o mesmo para a integração) a suíte passa (89/89 e 84/84). Causa do atalho `npx`/`.bin` não identificada; investigar antes de depender do script.
+
+### 6.8 Decisões de produto de 2026-12-21 (revisão com o responsável)
+
+- **Login social** (Google, Microsoft, Facebook, Apple): fora desta versão. Entrada apenas por e-mail ou usuário e senha, como nos requisitos.
+- **MFA adicional:** fora desta versão. Mantém o cadastro com confirmação por código de e-mail e a recuperação de senha com fluxo próprio.
+- **Idioma:** português brasileiro em todas as telas e mensagens.
+- **Personal de demonstração:** Guilherme Viana (substitui "Rafael Viana"). Os demais usuários de exemplo terão nomes fictícios. **Ainda não há seed no projeto:** o personal de demonstração será criado com a Etapa 2, quando houver papéis e vínculos.
+- **Escopo:** aulas, evolução, exercícios e os demais módulos fazem parte do produto completo. A autenticação concluída não encerra o produto.
+- **Ordem de implementação:** seção 8.
 
 ### 6.7 Resolvidas nesta etapa
 
@@ -211,9 +222,9 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 ## 7. Como continuar em outro chat
 
 1. Ler `AGENTS-gVIANAym.md`, `ARQUITETURA.md`, `docs/adr/` e este arquivo.
-2. Confirmar os itens 4 (idioma) e 13 a 19 (segurança e política provisória) antes de publicar.
-3. Rodar `npm ci`, `npm test`, `npm run test:integration` e `npm run test:e2e` para confirmar que o ambiente está saudável. O E2E sobe PostgreSQL embarcado sozinho; não precisa de Docker.
-4. Começar a Etapa 2 (`relationships`, `trainers`, `students`) com testes de permissão antes da interface.
+2. Confirmar os itens 13 a 20 (segurança e política provisória) antes de publicar. O idioma (item 4) já foi confirmado.
+3. Rodar `npm ci`, `npm test`, `npm run test:integration` e `npm run test:e2e` para confirmar que o ambiente está saudável. O E2E sobe PostgreSQL embarcado sozinho; não precisa de Docker. Se `npm test` falhar com "reading 'config'", usar `node node_modules/vitest/vitest.mjs run` (item 34).
+4. Começar a Etapa 2 (`relationships`, `trainers`, `students`) com testes de permissão antes da interface. Incluir nesta etapa o seed de demonstração do personal Guilherme Viana, com alunos fictícios identificados como demo.
 
 ---
 
@@ -251,3 +262,5 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Revisão do schema e divergências | Schema corrigido (ADR-0011); ADR-0010 resolve a divergência entre ADR-0007, `AGENTS.md` e `AGENTS-gVIANAym.md`. |
 | 2026-12-21 | Correção do cadastro com 500 | Causa: configuração ausente (`DATABASE_URL`, `APP_SECRET`) virava 500 sem registro. Corrigido com 503 e diagnóstico seguro. Confirmação de e-mail simulada no site (ADR-0014). Formulários com POST e envio só após hidratação. |
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
+| 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
+| 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |

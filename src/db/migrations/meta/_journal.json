@@ -22,6 +22,13 @@
       "when": 1797887517284,
       "tag": "0002_demo_mailbox",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797904260378,
+      "tag": "0003_loving_thor",
+      "breakpoints": true
     }
   ]
 }

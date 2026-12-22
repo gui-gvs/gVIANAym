@@ -7,7 +7,7 @@
 
 ## 1. Estado atual
 
-**Etapa 0 (fundação técnica) concluída. Etapa 1 (autenticação e perfis) implementada e verificada**, com interface no navegador, API, testes unitários, de integração com PostgreSQL e ponta a ponta (desktop e celular).
+**Etapa 0 (fundação técnica) concluída. Etapa 1 (autenticação e perfis) implementada e verificada. Etapa 2 (papéis e vínculos) implementada e verificada**, com interface, API, testes unitários, de integração com PostgreSQL e fluxo HTTP no navegador.
 
 A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, entrada, recuperação de senha, área da conta (perfil, e-mail, senha, sessões e exclusão com prazo de recuperação). Ver seção 2 e seção 4.
 
@@ -15,7 +15,7 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 
 **Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
-**Próxima etapa:** Etapa 2 (papéis e vínculos), depois que as pendências da seção 6 que a bloqueiam forem confirmadas.
+**Próxima etapa:** Etapa 3 (bibliotecas). A Etapa 2 não depende de nenhuma decisão pendente da seção 6.2; as decisões tomadas estão no ADR-0015 (seção 3 dele).
 
 ---
 
@@ -67,6 +67,18 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - Ambiente validado na inicialização, com erro que cita só os nomes das variáveis inválidas.
 
 ---
+
+### 2.4 Etapa 2 (papéis e vínculos)
+
+- **Ativação de personal:** `npm run ops:ativar-personal -- <e-mail>`. Sem rota pública. Exige conta com e-mail confirmado. Idempotente.
+- **Código de conexão:** 10 caracteres sem ambiguidades (XXXXX-XXXXX), válido por 24 horas, de uso único. Guarda-se só o HMAC.
+- **Vínculo:** um ativo por par; no máximo dois personais ativos por aluno (verificado com a linha do aluno travada); encerramento por qualquer lado; nova conexão após encerramento gera vínculo novo.
+- **Bloqueio:** impede novas conexões e mensagens. Desbloquear preserva o histórico.
+- **Autorização:** `src/authorization/policies.ts` (`requireTrainer`, `assertTrainerCanAccessStudent`, `isBlockedBy`). Dados alheios respondem `NOT_FOUND`.
+- **Interface:** `/personal/alunos` (código, lista, bloquear, encerrar) e `/aluno/personais` (informar código, confirmar, encerrar).
+- **Dados de demonstração:** `DEMO_PASSWORD=... npm run seed:demo` cria o personal Guilherme Viana e cinco alunos fictícios (domínio example.test), com vínculos ativos. Idempotente. A senha não é gravada.
+- **Decisões a confirmar:** ADR-0015, seção 3.
+- **Verificação:** 31 testes de integração de vínculos (115 de integração no total), 5 unitários de regras (89 + 5 = 94 unitários), fluxo HTTP de 20 verificações, lint, typecheck e build.
 
 ## 3. Estrutura de módulos
 
@@ -234,7 +246,7 @@ Em ordem, cada etapa só começa após a anterior estar concluída (`AGENTS` §1
 
 0. **Fundação técnica:** concluída.
 1. **Autenticação e perfis:** implementada e verificada (seção 4.1).
-2. **Papéis e vínculos:** ativação de personal, códigos de conexão, limite de dois personais, bloqueio, encerramento.
+2. **Papéis e vínculos:** concluída em 2026-12-22 (seção 2.4).
 3. **Bibliotecas:** central, particular, autorização entre personais, mídia.
 4. **Treinos:** CRUD, duplicação `clone N`, versões imutáveis, atribuição.
 5. **Programação e execução:** dois modos, transição automática, cronômetro no servidor, cargas por série, finalização.
@@ -264,3 +276,4 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-22 | Etapa 2 (papéis e vínculos) | Ativação de personal (ops), códigos de conexão, vínculos com limite de dois personais, bloqueio, encerramento, interface e dados de demonstração. ADR-0015. 115 integração, 94 unitários, fluxo HTTP de 20 verificações. |

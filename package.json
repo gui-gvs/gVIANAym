@@ -17,7 +17,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "drizzle-kit studio",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "ops:ativar-personal": "tsx --env-file-if-exists=.env.local scripts/ops/ativar-personal.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/ops/seed-demo.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.2",

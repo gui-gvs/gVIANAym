@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useInAppFrame } from "@/ui/patterns/shell/app-frame";
 import type { ReactNode } from "react";
 import { Logo } from "@/ui/patterns/brand/logo";
 
@@ -19,6 +22,17 @@ export function PageShell({
   children: ReactNode;
   wide?: boolean;
 }) {
+  if (useInAppFrame()) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+          {description ? <p className="text-muted-foreground">{description}</p> : null}
+        </div>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-border">

@@ -1,4 +1,5 @@
 import { requireAuthenticated, type Actor } from "@/authorization/actor";
+import { findTrainer } from "@/modules/relationships/repository";
 import { recordAudit } from "@/modules/audit/service";
 import { AppError } from "@/shared/errors/app-error";
 import type { AppDeps } from "@/shared/deps";
@@ -264,4 +265,22 @@ export async function cancelAccountDeletion(deps: AppDeps, actor: Actor): Promis
     },
     deps.clock(),
   );
+}
+
+/**
+ * Contexto da sessão para a interface: quem é e se tem papel de personal.
+ * Usado pelo shell para montar a navegação (sem expor dados sensíveis).
+ */
+export async function getSessionContext(
+  deps: AppDeps,
+  actor: Actor,
+): Promise<{ userId: string; fullName: string; username: string; isTrainer: boolean }> {
+  const { user } = await loadOwnAccount(deps, actor);
+  const trainer = await findTrainer(deps.db, user.id);
+  return {
+    userId: user.id,
+    fullName: user.fullName,
+    username: user.username,
+    isTrainer: trainer !== undefined,
+  };
 }

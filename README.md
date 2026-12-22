@@ -24,7 +24,7 @@ Versões exatas em `package.json`. Detalhes em [ADR-0001](docs/adr/0001-stack-ap
 
 ## Requisitos locais
 
-- Node.js 22 ou superior (testado com Node 24).
+- Node.js 22.9 ou superior (testado com Node 24). A versão 22.9 é necessária para `--env-file-if-exists`, usado por `npm run db:migrate`.
 - npm (o projeto usa `package-lock.json`).
 - Docker, para o PostgreSQL de desenvolvimento e de testes de integração.
 
@@ -49,7 +49,7 @@ docker compose -f docker/docker-compose.dev.yml --env-file .env.local up -d
    ```bash
    node -e "console.log(require(crypto).randomBytes(48).toString(base64url))"
    ```
-2. Aplique as migrações no banco: `npm run db:migrate`. Sem isso, o cadastro falha porque as tabelas não existem.
+2. Aplique as migrações no banco: `npm run db:migrate`. O comando carrega o `.env.local` sozinho; não é preciso exportar variáveis. Sem migrações, o cadastro falha porque as tabelas não existem.
 3. Rode `npm run dev` e abra http://localhost:3000/cadastro.
 
 **Como ler falhas no terminal:**
@@ -75,7 +75,7 @@ docker compose -f docker/docker-compose.dev.yml --env-file .env.local up -d
 | `npm run test:coverage`                   | Testes com cobertura                                                                                           |
 | `npm run test:e2e`                        | Testes ponta a ponta (Playwright, desktop e celular). Requer `npx playwright install chromium` na primeira vez |
 | `npm run db:generate`                     | Gera migração SQL a partir do schema (Drizzle Kit)                                                             |
-| `npm run db:migrate`                      | Aplica as migrações no banco de `DATABASE_URL`                                                                 |
+| `npm run db:migrate`                      | Aplica as migrações no banco de `DATABASE_URL`, lida de `.env.local` (ou do ambiente, se já estiver definida)  |
 | `npm run db:studio`                       | Interface do Drizzle Studio                                                                                    |
 
 Antes de publicar uma alteração, rode: `npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build`.

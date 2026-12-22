@@ -33,9 +33,11 @@ import {
   replaceWorkoutItems,
   updateWorkoutRow,
   workoutNamesOfTrainer,
+  type AssignmentRecord,
   type AssignmentRow,
   type ItemRow,
   type NewItem,
+  type CopyItem,
   type WorkoutRecord,
 } from "@/modules/workouts/repository";
 import { exercises } from "@/db/schema";
@@ -88,13 +90,18 @@ function workoutView(row: WorkoutRecord, items: ItemRow[]): WorkoutView {
 }
 
 /** Garante que cada exercício existe, é visível ao personal e não está arquivado. */
-async function resolveItems(
+export interface ResolvedItem extends NewItem {
+  exerciseName: string;
+  muscleGroup: ItemRow["muscleGroup"];
+}
+
+export async function resolveItems(
   db: DbOrTx,
   trainerId: string,
-  input: WorkoutInput,
-): Promise<NewItem[]> {
-  const resolved: NewItem[] = [];
-  for (const item of input.items) {
+  items: WorkoutInput["items"],
+): Promise<ResolvedItem[]> {
+  const resolved: ResolvedItem[] = [];
+  for (const item of items) {
     const exercise = await findExercise(db, item.exerciseId);
     if (!exercise) throw new AppError("NOT_FOUND", "Exercício não encontrado.");
 
@@ -110,6 +117,8 @@ async function resolveItems(
 
     resolved.push({
       exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      muscleGroup: exercise.muscleGroup,
       sets: item.sets,
       reps: item.reps,
       restSeconds: item.restSeconds,
@@ -157,7 +166,7 @@ export async function createWorkout(
   const trainer = await requireTrainer(deps.db, actor);
   const now = deps.clock();
   return deps.db.transaction(async (tx) => {
-    const items = await resolveItems(tx, trainer.userId, input);
+    const items = await resolveItems(tx, trainer.userId, input.items);
     const workout = await insertWorkout(tx, {
       trainerId: trainer.userId,
       name: input.name,
@@ -189,7 +198,7 @@ export async function updateWorkout(
         "Um aluno está realizando este treino. A edição será possível após o término.",
       );
     }
-    const items = await resolveItems(tx, trainer.userId, input);
+    const items = await resolveItems(tx, trainer.userId, input.items);
     const updated = await updateWorkoutRow(tx, id, {
       name: input.name,
       description: input.description,
@@ -296,48 +305,77 @@ export async function assignWorkout(
 
   return deps.db.transaction(async (tx) => {
     const workout = await loadOwned(tx, trainer.userId, workoutId);
-    if (workout.status === "archived") {
-      throw new AppError("CONFLICT", "Treino arquivado não pode ser atribuído.");
-    }
-    await assertTrainerCanAccessStudent(tx, trainer.userId, input.studentId);
-    if (await isBlockedBy(tx, trainer.userId, input.studentId)) {
-      throw new AppError("FORBIDDEN", "Aluno bloqueado. Desbloqueie para atribuir treinos.");
-    }
-
     const items = await listWorkoutItems(tx, [workout.id]);
-    if (items.length === 0) {
-      throw new AppError("VALIDATION_ERROR", "Adicione ao menos um exercício antes de atribuir.");
-    }
-    if (input.periodStart < today) {
-      throw new AppError("VALIDATION_ERROR", "A data inicial não pode estar no passado.");
-    }
-
-    const periodEnd =
-      input.scheduleKind === "flexible_start"
-        ? addDays(input.periodStart, FLEXIBLE_WINDOW_DAYS - 1)
-        : input.periodEnd!;
-
-    const assignment = await insertAssignment(tx, {
-      workoutId: workout.id,
+    const assignment = await createAssignmentFor(tx, {
       trainerId: trainer.userId,
+      workout,
+      items,
       studentId: input.studentId,
-      workoutName: workout.name,
-      scheduleKind: input.scheduleKind,
-      periodStart: input.periodStart,
-      periodEnd,
+      schedule: input,
       now,
+      today,
+      batchId: null,
     });
-    await copyItemsToAssignment(tx, assignment.id, items);
-    logger.info({ event: "workout.assigned" });
-
     const studentName = (await findUserPublicName(tx, input.studentId))?.fullName ?? "";
-    const row: AssignmentRow = {
-      ...assignment,
-      studentName,
-      studentUsername: "",
-    };
+    const row: AssignmentRow = { ...assignment, studentName, studentUsername: "" };
     return (await buildAssignmentViews(tx, [row], { now, today, viewer: "trainer" }))[0]!;
   });
+}
+
+/**
+ * Cria uma atribuição para um aluno com vínculo ativo, não bloqueado. Regras de
+ * programação e de elegibilidade ficam aqui, para atribuição única, de grupo e de aula.
+ */
+export async function createAssignmentFor(
+  tx: DbOrTx,
+  args: {
+    trainerId: string;
+    workout: WorkoutRecord;
+    items: CopyItem[];
+    studentId: string;
+    schedule: {
+      scheduleKind: "fixed_period" | "flexible_start";
+      periodStart: string;
+      periodEnd: string | null;
+    };
+    now: Date;
+    today: string;
+    batchId: string | null;
+  },
+): Promise<AssignmentRecord> {
+  if (args.workout.status === "archived") {
+    throw new AppError("CONFLICT", "Treino arquivado não pode ser atribuído.");
+  }
+  await assertTrainerCanAccessStudent(tx, args.trainerId, args.studentId);
+  if (await isBlockedBy(tx, args.trainerId, args.studentId)) {
+    throw new AppError("FORBIDDEN", "Aluno bloqueado. Desbloqueie para atribuir treinos.");
+  }
+  if (args.items.length === 0) {
+    throw new AppError("VALIDATION_ERROR", "Adicione ao menos um exercício antes de atribuir.");
+  }
+  if (args.schedule.periodStart < args.today) {
+    throw new AppError("VALIDATION_ERROR", "A data inicial não pode estar no passado.");
+  }
+
+  const periodEnd =
+    args.schedule.scheduleKind === "flexible_start"
+      ? addDays(args.schedule.periodStart, FLEXIBLE_WINDOW_DAYS - 1)
+      : args.schedule.periodEnd!;
+
+  const assignment = await insertAssignment(tx, {
+    workoutId: args.workout.id,
+    trainerId: args.trainerId,
+    studentId: args.studentId,
+    workoutName: args.workout.name,
+    scheduleKind: args.schedule.scheduleKind,
+    periodStart: args.schedule.periodStart,
+    periodEnd,
+    batchId: args.batchId,
+    now: args.now,
+  });
+  await copyItemsToAssignment(tx, assignment.id, args.items);
+  logger.info({ event: "workout.assigned" });
+  return assignment;
 }
 
 /** Atribuições feitas pelo personal. Com studentId, só do aluno com vínculo ativo. */

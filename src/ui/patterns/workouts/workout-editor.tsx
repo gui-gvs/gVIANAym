@@ -21,6 +21,7 @@ import {
   workoutKeys,
 } from "@/ui/patterns/workouts/workout-query";
 import { ApiError, apiRequest } from "@/shared/http/api-client";
+import { ClassAssignForm } from "@/ui/patterns/workouts/class-assign-form";
 import type { AssignmentView, WorkoutView } from "@/shared/contracts/workouts";
 import type { ExerciseView } from "@/shared/contracts/exercises";
 import type { TrainerStudentView } from "@/shared/contracts/relationships";
@@ -391,6 +392,7 @@ function WorkoutForm({
             onDone={() => queryClient.invalidateQueries({ queryKey: workoutKeys.assignments })}
           />
         ) : null}
+        {workout && !readOnly ? <ClassAssignForm workout={workout} /> : null}
       </aside>
     </div>
   );

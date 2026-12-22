@@ -43,6 +43,7 @@ import {
   listActiveRelationshipsOfTrainer,
   lockUser,
 } from "@/modules/relationships/repository";
+import { endMembershipsOfPair } from "@/modules/groups/repository";
 
 /**
  * Vínculos personal-aluno, bloqueios e códigos de conexão (REQUISITOS §6 e §7).
@@ -237,7 +238,15 @@ export async function endRelationship(
   }
 
   const endedBy = relationship.trainerId === ator.userId ? "trainer" : "student";
-  const ended = await endRelationshipRow(deps.db, relationship.id, endedBy, deps.clock());
+  const now = deps.clock();
+  const ended = await deps.db.transaction(async (tx) => {
+    const closed = await endRelationshipRow(tx, relationship.id, endedBy, now);
+    if (closed) {
+      // Sem vínculo, o aluno sai dos grupos deste personal (REQUISITOS §18, regra 7).
+      await endMembershipsOfPair(tx, relationship.trainerId, relationship.studentId, endedBy, now);
+    }
+    return closed;
+  });
 
   if (!ended) {
     throw new AppError("CONFLICT", "Este vínculo já está encerrado.");

@@ -27,6 +27,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0016](0016-biblioteca-de-exercicios.md) | Biblioteca de exercícios (central e particular) | Aceita (mídia por upload pendente) |
 | [0017](0017-treinos-e-atribuicoes.md) | Treinos, atribuições por cópia e duplicação | Aceita |
 | [0018](0018-programacao-e-execucao-de-treinos.md) | Programação, execução e status de treinos | Aceita (regra de datas a confirmar) |
+| [0019](0019-grupos-aulas-e-comunicados.md) | Grupos, aulas compartilhadas e comunicados | Aceita (canal de notificação pendente) |
 
 ## Estados
 

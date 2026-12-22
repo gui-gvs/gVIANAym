@@ -45,39 +45,80 @@ export const workoutInputSchema = z
 
 export const scheduleKindValues = ["fixed_period", "flexible_start"] as const;
 
-export const assignWorkoutSchema = z
-  .object({
-    studentId: z.uuid({ message: "Escolha um aluno." }),
-    scheduleKind: z.enum(scheduleKindValues, { message: "Escolha o tipo de programação." }),
-    periodStart: isoDate,
-    /** Obrigatório no período fixo; no início flexível a janela tem 7 dias e é calculada. */
-    periodEnd: isoDate
-      .nullable()
+const scheduleObject = z.object({
+  scheduleKind: z.enum(scheduleKindValues, { message: "Escolha o tipo de programação." }),
+  periodStart: isoDate,
+  /** Obrigatório no período fixo; no início flexível a janela tem 7 dias e é calculada. */
+  periodEnd: isoDate
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
+});
+
+type ScheduleValue = z.infer<typeof scheduleObject>;
+
+function checkSchedule(value: ScheduleValue, ctx: z.RefinementCtx): void {
+  if (value.scheduleKind === "fixed_period" && value.periodEnd === null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["periodEnd"],
+      message: "Informe a data final do período.",
+    });
+  }
+  if (value.scheduleKind === "flexible_start" && value.periodEnd !== null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["periodEnd"],
+      message: "No início flexível a janela é de 7 dias e não recebe data final.",
+    });
+  }
+  if (value.periodEnd !== null && value.periodEnd < value.periodStart) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["periodEnd"],
+      message: "A data final não pode ser anterior à inicial.",
+    });
+  }
+}
+
+export const assignWorkoutSchema = scheduleObject
+  .extend({ studentId: z.uuid({ message: "Escolha um aluno." }) })
+  .strict()
+  .superRefine(checkSchedule);
+
+/** Atribuição a um grupo: a programação vale para todos os membros elegíveis. */
+export const assignGroupSchema = scheduleObject.strict().superRefine(checkSchedule);
+
+/** Aula compartilhada: vários alunos, com exercícios opcionalmente diferentes para cada um. */
+export const classAssignSchema = scheduleObject
+  .extend({
+    title: z.string().trim().min(2, "Dê um nome à aula.").max(120, "Nome muito longo."),
+    studentIds: z
+      .array(z.uuid())
+      .min(1, "Escolha ao menos um aluno.")
+      .max(50, "Uma aula aceita até 50 alunos.")
+      .refine((ids) => new Set(ids).size === ids.length, "Aluno repetido na aula."),
+    overrides: z
+      .array(
+        z.object({
+          studentId: z.uuid(),
+          items: z.array(workoutItemSchema).min(1, "Informe ao menos um exercício.").max(40),
+        }),
+      )
       .optional()
-      .transform((value) => value ?? null),
+      .transform((value) => value ?? []),
   })
   .strict()
   .superRefine((value, ctx) => {
-    if (value.scheduleKind === "fixed_period" && value.periodEnd === null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["periodEnd"],
-        message: "Informe a data final do período.",
-      });
-    }
-    if (value.scheduleKind === "flexible_start" && value.periodEnd !== null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["periodEnd"],
-        message: "No início flexível a janela é de 7 dias e não recebe data final.",
-      });
-    }
-    if (value.periodEnd !== null && value.periodEnd < value.periodStart) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["periodEnd"],
-        message: "A data final não pode ser anterior à inicial.",
-      });
+    checkSchedule(value, ctx);
+    for (const override of value.overrides) {
+      if (!value.studentIds.includes(override.studentId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["overrides"],
+          message: "Exercícios personalizados só para alunos da aula.",
+        });
+      }
     }
   });
 
@@ -172,3 +213,5 @@ export const executionLoadsSchema = z
 
 /** Reabertura pelo personal. No período fixo informe a nova data final; no início flexível a janela é recalculada a partir de hoje. */
 export const reopenSchema = z.object({ periodEnd: isoDate.optional() }).strict();
+export type AssignGroupInput = z.infer<typeof assignGroupSchema>;
+export type ClassAssignInput = z.infer<typeof classAssignSchema>;

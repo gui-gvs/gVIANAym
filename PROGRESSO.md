@@ -15,9 +15,9 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 
 **Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
-**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). **Etapa 4 (treinos e atribuições) implementada e verificada** (seção 2.6). **Etapa 5 (programação e execução) implementada e verificada** (seção 2.7). Upload de mídia continua pendente (seção 6.2, item 6).
+**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). **Etapa 4 (treinos e atribuições) implementada e verificada** (seção 2.6). **Etapa 5 (programação e execução) implementada e verificada** (seção 2.7). **Etapa 6 (grupos, aulas e comunicados) implementada e verificada** (seção 2.8). Upload de mídia e canal de notificação continuam pendentes.
 
-**Próxima etapa:** Etapa 6 (grupos e aulas compartilhadas).
+**Próxima etapa:** Etapa 7 (metas e evolução).
 
 ---
 
@@ -112,6 +112,16 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Regra de datas provisória:** ADR-0018, seção 2.2. Aguarda confirmação do responsável (6.2 #7).
 - **Interface:** `/aluno/treinos/[id]` (execução) e reabertura em `/personal/treinos/[id]`.
 - **Verificação:** 9 testes unitários de programação e cronômetro, 12 testes de integração de execução (150 de integração no total), 103 unitários no total, lint, typecheck.
+
+### 2.8 Etapa 6 (grupos, aulas e comunicados)
+
+- **Grupos:** criados pelo personal. Membros precisam de vínculo ativo e não podem estar bloqueados. Encerrar o vínculo tira o aluno dos grupos desse personal.
+- **Atribuição a grupo:** uma atribuição individual por membro elegível, em um lote. Membros bloqueados são pulados e informados.
+- **Aula compartilhada:** vários alunos recebem o mesmo treino, com exercícios próprios por aluno. Tudo ou nada.
+- **Comunicados:** o personal publica; membros leem. A preferência de notificação não oculta o comunicado. **Canal de notificação não implementado** (sem provedor configurado).
+- **Interface:** `/personal/grupos` e `/personal/grupos/[id]` (membros, comunicados, atribuição); `/aluno/grupos` (grupos, comunicados, preferência, saída). Aula compartilhada no editor de treinos.
+- **Decisões:** ADR-0019.
+- **Verificação:** 11 testes de integração de grupos (172 de integração no total), lint, typecheck.
 
 ## 3. Estrutura de módulos
 
@@ -316,6 +326,7 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-21 | Etapa 6 (grupos, aulas e comunicados) | Grupos com vínculo e bloqueio, atribuição a grupo em lote, aula com exercícios por aluno (tudo ou nada), comunicados com preferência. ADR-0019. Canal de notificação pendente. |
 | 2026-12-21 | Etapa 5 (programação e execução) | Início flexível, não realizado automático, cronômetro no servidor, cargas por série, reabertura pelo personal. ADR-0018 (regra de datas provisória). 150 integração, 103 unitários. |
 | 2026-12-21 | Etapa 4 (treinos e atribuições) | Modelo editável com trava por execução, atribuição por cópia (decisão do responsável), duplicação com numeração, programação com janela flexível. ADR-0017. 138 integração, 94 unitários. |
 | 2026-12-21 | Etapa 3 (biblioteca de exercícios) | Biblioteca central (carga demonstrativa via ops), exercícios particulares, autorização, arquivamento, API e interface mínima. ADR-0016. 123 integração, 94 unitários. |

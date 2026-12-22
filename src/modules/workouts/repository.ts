@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/db/client";
 import {
+  assignmentBatches,
   exercises,
   users,
   workoutAssignmentItems,
@@ -170,6 +171,7 @@ export async function insertAssignment(
     scheduleKind: AssignmentRecord["scheduleKind"];
     periodStart: string;
     periodEnd: string;
+    batchId?: string | null;
     now: Date;
   },
 ): Promise<AssignmentRecord> {
@@ -182,10 +184,23 @@ export async function insertAssignment(
 }
 
 /** Copia os exercícios do modelo para a atribuição. Cópia imutável (REQUISITOS §9.2). */
+/** Item já resolvido para cópia: vale para o modelo e para exercícios personalizados de aula. */
+export interface CopyItem {
+  position: number;
+  exerciseId: string;
+  exerciseName: string;
+  muscleGroup: ItemRow["muscleGroup"];
+  sets: number;
+  reps: string | null;
+  restSeconds: number;
+  loadKg: string | null;
+  notes: string | null;
+}
+
 export async function copyItemsToAssignment(
   db: DbOrTx,
   assignmentId: string,
-  items: ItemRow[],
+  items: CopyItem[],
 ): Promise<void> {
   if (items.length === 0) return;
   await db.insert(workoutAssignmentItems).values(
@@ -305,6 +320,7 @@ const assignmentColumns = {
   periodEnd: workoutAssignments.periodEnd,
   chosenStartDate: workoutAssignments.chosenStartDate,
   status: workoutAssignments.status,
+  batchId: workoutAssignments.batchId,
   createdAt: workoutAssignments.createdAt,
   updatedAt: workoutAssignments.updatedAt,
 };
@@ -429,4 +445,30 @@ export async function findLoads(db: DbOrTx, executionIds: string[]) {
     .from(workoutExecutionLoads)
     .where(inArray(workoutExecutionLoads.executionId, executionIds))
     .orderBy(asc(workoutExecutionLoads.setNumber));
+}
+
+export async function insertBatch(
+  db: DbOrTx,
+  values: {
+    trainerId: string;
+    kind: "group" | "class";
+    title: string;
+    groupId: string | null;
+    workoutId: string;
+    now: Date;
+  },
+): Promise<{ id: string }> {
+  const [row] = await db
+    .insert(assignmentBatches)
+    .values({
+      trainerId: values.trainerId,
+      kind: values.kind,
+      title: values.title,
+      groupId: values.groupId,
+      workoutId: values.workoutId,
+      createdAt: values.now,
+    })
+    .returning({ id: assignmentBatches.id });
+  if (!row) throw new Error("insert de lote sem retorno");
+  return row;
 }

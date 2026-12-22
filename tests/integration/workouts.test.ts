@@ -130,7 +130,7 @@ describe("treinos: criação e edição", () => {
   });
 
   it("rejeita exercício arquivado e exercício de outro personal não autorizado", async () => {
-    const { trainer, supino } = await scenario();
+    const { trainer } = await scenario();
     const other = await trainerOf(ctx, "dono");
     const privateEx = await createPrivateExercise(ctx.deps, other.actor, {
       name: "Exercício privado",

@@ -440,6 +440,8 @@ export const workoutAssignments = pgTable(
     /** Início escolhido pelo aluno dentro da janela (somente início flexível). */
     chosenStartDate: date("chosen_start_date"),
     status: workoutAssignmentStatus("status").notNull().default("scheduled"),
+    /** Lote de origem (grupo ou aula), quando a atribuição veio de uma ação em conjunto. */
+    batchId: uuid("batch_id").references(() => assignmentBatches.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -542,5 +544,102 @@ export const workoutExecutionLoads = pgTable(
     uniqueIndex("workout_execution_loads_unique").on(t.executionId, t.itemId, t.setNumber),
     check("workout_execution_loads_set_range", sql`${t.setNumber} BETWEEN 0 AND 20`),
     check("workout_execution_loads_load_nonneg", sql`${t.loadKg} >= 0`),
+  ],
+);
+
+/** Grupo criado pelo personal (REQUISITOS §12.1). Só o autor vê e gerencia. */
+export const groups = pgTable(
+  "groups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("groups_trainer_idx").on(t.trainerId, t.archivedAt)],
+);
+
+export const leftBy = pgEnum("group_left_by", ["trainer", "student"]);
+
+/** Participação de um aluno no grupo. Sair ou ser removido preenche `left_at`, sem apagar o histórico. */
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+    leftBy: leftBy("left_by"),
+    /** Preferência de notificação de comunicados. Não oculta o comunicado na área do grupo (REQUISITOS §12.3). */
+    notifyAnnouncements: boolean("notify_announcements").notNull().default(true),
+  },
+  (t) => [
+    uniqueIndex("group_members_active_unique")
+      .on(t.groupId, t.studentId)
+      .where(sql`${t.leftAt} IS NULL`),
+    index("group_members_student_idx").on(t.studentId, t.leftAt),
+    check(
+      "group_members_left_consistency",
+      sql`(${t.leftAt} IS NULL) = (${t.leftBy} IS NULL)`,
+    ),
+  ],
+);
+
+/** Comunicado do personal para todos os membros ativos do grupo (REQUISITOS §12.3). */
+export const groupAnnouncements = pgTable(
+  "group_announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("group_announcements_group_idx").on(t.groupId, t.createdAt),
+    check("group_announcements_body_length", sql`char_length(${t.body}) BETWEEN 1 AND 2000`),
+  ],
+);
+
+export const batchKind = pgEnum("assignment_batch_kind", ["group", "class"]);
+
+/**
+ * Lote de atribuições criado de uma vez: para um grupo ou uma aula compartilhada.
+ * Cada aluno continua com a sua atribuição individual (REQUISITOS §12.2).
+ */
+export const assignmentBatches = pgTable(
+  "assignment_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: batchKind("kind").notNull(),
+    title: varchar("title", { length: 120 }).notNull(),
+    groupId: uuid("group_id").references(() => groups.id, { onDelete: "set null" }),
+    workoutId: uuid("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "assignment_batches_group_consistency",
+      sql`(${t.kind} = 'group') = (${t.groupId} IS NOT NULL)`,
+    ),
   ],
 );

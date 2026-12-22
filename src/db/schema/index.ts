@@ -357,3 +357,128 @@ export const exerciseAuthorizations = pgTable(
       .where(sql`${t.revokedAt} IS NULL`),
   ],
 );
+
+/** Estado do modelo do treino. Arquivado não recebe novas atribuições nem edições. */
+export const workoutStatus = pgEnum("workout_status", ["active", "archived"]);
+/** Programação escolhida pelo personal (REQUISITOS §10). */
+export const scheduleKind = pgEnum("schedule_kind", ["fixed_period", "flexible_start"]);
+/** Estado da atribuição (REQUISITOS §10.1). As transições são tratadas na Etapa 5. */
+export const workoutAssignmentStatus = pgEnum("workout_assignment_status", [
+  "scheduled",
+  "in_progress",
+  "completed",
+  "not_done",
+]);
+
+/** Modelo editável do treino, criado e mantido pelo personal autor. */
+export const workouts = pgTable(
+  "workouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    status: workoutStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("workouts_trainer_status_idx").on(t.trainerId, t.status)],
+);
+
+/** Exercícios do modelo do treino, em ordem. */
+export const workoutItems = pgTable(
+  "workout_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workoutId: uuid("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "restrict" }),
+    sets: integer("sets").notNull(),
+    reps: varchar("reps", { length: 20 }),
+    restSeconds: integer("rest_seconds").notNull(),
+    loadKg: numeric("load_kg", { precision: 6, scale: 2 }),
+    notes: text("notes"),
+  },
+  (t) => [
+    uniqueIndex("workout_items_position_unique").on(t.workoutId, t.position),
+    check("workout_items_position_positive", sql`${t.position} >= 1`),
+    check("workout_items_sets_range", sql`${t.sets} BETWEEN 1 AND 20`),
+    check("workout_items_rest_range", sql`${t.restSeconds} BETWEEN 0 AND 600`),
+  ],
+);
+
+/**
+ * Atribuição de um treino a um aluno (REQUISITOS §9, §10). Cada atribuição tem
+ * identificador próprio e cópia imutável dos exercícios (`workout_assignment_items`),
+ * feita no momento da atribuição. Editar o modelo não altera atribuições existentes.
+ */
+export const workoutAssignments = pgTable(
+  "workout_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workoutId: uuid("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "restrict" }),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Nome do treino no momento da atribuição (snapshot). */
+    workoutName: varchar("workout_name", { length: 120 }).notNull(),
+    scheduleKind: scheduleKind("schedule_kind").notNull(),
+    /** Período fixo, ou janela de 7 dias para início flexível (REQUISITOS §10). */
+    periodStart: date("period_start").notNull(),
+    periodEnd: date("period_end").notNull(),
+    /** Início escolhido pelo aluno dentro da janela (somente início flexível). */
+    chosenStartDate: date("chosen_start_date"),
+    status: workoutAssignmentStatus("status").notNull().default("scheduled"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("workout_assignments_student_idx").on(t.studentId, t.status),
+    index("workout_assignments_trainer_idx").on(t.trainerId),
+    check("workout_assignments_period_order", sql`${t.periodEnd} >= ${t.periodStart}`),
+    check(
+      "workout_assignments_flexible_window",
+      sql`${t.scheduleKind} = 'fixed_period' OR ${t.periodEnd} - ${t.periodStart} <= 6`,
+    ),
+    check(
+      "workout_assignments_chosen_start_only_flexible",
+      sql`${t.chosenStartDate} IS NULL OR ${t.scheduleKind} = 'flexible_start'`,
+    ),
+  ],
+);
+
+/** Cópia imutável dos exercícios, como estavam no momento da atribuição. */
+export const workoutAssignmentItems = pgTable(
+  "workout_assignment_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => workoutAssignments.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+    exerciseName: varchar("exercise_name", { length: 120 }).notNull(),
+    muscleGroup: muscleGroup("muscle_group").notNull(),
+    sets: integer("sets").notNull(),
+    reps: varchar("reps", { length: 20 }),
+    restSeconds: integer("rest_seconds").notNull(),
+    loadKg: numeric("load_kg", { precision: 6, scale: 2 }),
+    notes: text("notes"),
+  },
+  (t) => [
+    uniqueIndex("workout_assignment_items_position_unique").on(t.assignmentId, t.position),
+    check("workout_assignment_items_sets_range", sql`${t.sets} BETWEEN 1 AND 20`),
+    check("workout_assignment_items_rest_range", sql`${t.restSeconds} BETWEEN 0 AND 600`),
+  ],
+);

@@ -15,9 +15,9 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 
 **Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
-**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). Biblioteca central, particular, autorização e interface mínima. Upload de mídia continua pendente (seção 6.2, item 6).
+**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). **Etapa 4 (treinos e atribuições) implementada e verificada** (seção 2.6). Upload de mídia continua pendente (seção 6.2, item 6).
 
-**Próxima etapa:** Etapa 4 (criação, versionamento e atribuição de treinos).
+**Próxima etapa:** Etapa 5 (programação e execução).
 
 ---
 
@@ -91,6 +91,17 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Interface:** `/personal/biblioteca` (filtros por grupo, origem e busca; criação e arquivamento).
 - **Decisões:** ADR-0016.
 - **Verificação:** 8 testes de integração da biblioteca (123 de integração no total), 94 unitários, lint e typecheck.
+
+### 2.6 Etapa 4 (treinos e atribuições)
+
+- **Modelo:** treino com exercícios em ordem, editável só pelo autor. Editar substitui os exercícios do modelo.
+- **Atribuição por cópia:** cada atribuição copia o modelo naquele momento (decisão do responsável, ADR-0017). Editar o modelo não altera atribuições existentes. O mesmo treino pode ser atribuído várias vezes ao mesmo aluno.
+- **Duplicação:** `<nome> clone N`, sem reutilizar números (REQUISITOS §9.1).
+- **Programação:** período fixo, ou início flexível com janela de 7 dias. Fuso adotado para datas: America/Sao_Paulo.
+- **Trava:** modelo não pode ser editado nem arquivado enquanto houver atribuição em andamento (estado gravado na Etapa 5).
+- **Interface:** `/personal/treinos` (lista, duplicar, arquivar), `/personal/treinos/novo` e `/personal/treinos/[id]` (editor, atribuição). `/aluno/treinos` (treinos recebidos).
+- **Decisões e desvio de §9.2:** ADR-0017.
+- **Verificação:** 15 testes de integração de treinos (138 de integração no total), 94 unitários, lint, typecheck.
 
 ## 3. Estrutura de módulos
 
@@ -295,5 +306,6 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-21 | Etapa 4 (treinos e atribuições) | Modelo editável com trava por execução, atribuição por cópia (decisão do responsável), duplicação com numeração, programação com janela flexível. ADR-0017. 138 integração, 94 unitários. |
 | 2026-12-21 | Etapa 3 (biblioteca de exercícios) | Biblioteca central (carga demonstrativa via ops), exercícios particulares, autorização, arquivamento, API e interface mínima. ADR-0016. 123 integração, 94 unitários. |
 | 2026-12-22 | Etapa 2 (papéis e vínculos) | Ativação de personal (ops), códigos de conexão, vínculos com limite de dois personais, bloqueio, encerramento, interface e dados de demonstração. ADR-0015. 115 integração, 94 unitários, fluxo HTTP de 20 verificações. |

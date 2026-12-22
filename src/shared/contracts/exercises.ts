@@ -36,11 +36,9 @@ export const muscleGroupLabels: Record<MuscleGroup, string> = {
 
 const optionalText = (max: number) =>
   z
-    .string()
-    .trim()
-    .max(max, `Use no máximo ${max} caracteres.`)
+    .union([z.string().trim().max(max, `Use no máximo ${max} caracteres.`), z.null()])
     .optional()
-    .transform((value) => (value === undefined || value === "" ? null : value));
+    .transform((value) => (value ? value : null));
 
 const optionalHttps = z
   .string()

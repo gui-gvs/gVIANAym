@@ -6,7 +6,7 @@ import { Activity, CalendarCheck, Dumbbell, MessageSquare, Plus, Star, Users } f
 import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { EmptyState, ErrorState, LoadingState } from "@/ui/patterns/state-message";
 import { initialsOf } from "@/ui/patterns/shell/app-shell";
 import { apiRequest } from "@/shared/http/api-client";
@@ -138,11 +138,13 @@ export function TrainerDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardHeader>
             <CardTitle className="text-base">Treinos em aberto</CardTitle>
-            <Link href="/personal/treinos" className="text-xs text-primary hover:underline">
-              Ver todos
-            </Link>
+            <CardAction>
+              <Link href="/personal/treinos" className="text-xs text-primary hover:underline">
+                Ver todos
+              </Link>
+            </CardAction>
           </CardHeader>
           <CardContent>
             {d.openWorkouts.length === 0 ? (
@@ -170,9 +172,11 @@ export function TrainerDashboard() {
         </Card>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardHeader>
             <CardTitle className="text-base">Conversas recentes</CardTitle>
-            <MessageSquare aria-hidden className="size-4 text-muted-foreground" />
+            <CardAction>
+              <MessageSquare aria-hidden className="size-4 text-muted-foreground" />
+            </CardAction>
           </CardHeader>
           <CardContent>
             {d.recentChats.length === 0 ? (
@@ -202,9 +206,11 @@ export function TrainerDashboard() {
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between gap-2">
+        <CardHeader>
           <CardTitle className="text-base">Ações rápidas</CardTitle>
-          <CalendarCheck aria-hidden className="size-4 text-muted-foreground" />
+          <CardAction>
+            <CalendarCheck aria-hidden className="size-4 text-muted-foreground" />
+          </CardAction>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {[

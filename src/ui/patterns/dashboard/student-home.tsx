@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Dumbbell, Play, TrendingDown, TrendingUp } from "lucide-react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { EmptyState, ErrorState, LoadingState } from "@/ui/patterns/state-message";
 import { useHydrated } from "@/ui/patterns/use-hydrated";
 import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
@@ -190,14 +190,16 @@ export function StudentHome() {
 
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardHeader>
             <CardTitle className="text-base">Evolução</CardTitle>
-            <Link
-              href="/aluno/evolucao"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              Ver tudo <ArrowRight aria-hidden className="size-3" />
-            </Link>
+            <CardAction>
+              <Link
+                href="/aluno/evolucao"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                Ver tudo <ArrowRight aria-hidden className="size-3" />
+              </Link>
+            </CardAction>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {latest ? (

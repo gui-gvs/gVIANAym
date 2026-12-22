@@ -63,6 +63,7 @@ export async function buildAssignmentViews(
             itemId: load.itemId,
             setNumber: load.setNumber,
             loadKg: Number(load.loadKg),
+            completed: load.completed,
           })),
       };
     }

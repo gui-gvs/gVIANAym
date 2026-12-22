@@ -155,6 +155,7 @@ export interface ExecutionLoadView {
   itemId: string;
   setNumber: number;
   loadKg: number;
+  completed: boolean;
 }
 
 export interface ExecutionView {
@@ -204,6 +205,8 @@ export const executionLoadsSchema = z
           itemId: z.uuid(),
           setNumber: z.number().int().min(0).max(20),
           loadKg: z.number().min(0, "Carga não pode ser negativa.").max(1000, "Carga muito alta."),
+          /** Quando omitido, a marcação de série concluída existente é mantida. */
+          completed: z.boolean().optional(),
         }),
       )
       .min(1, "Informe ao menos uma carga.")

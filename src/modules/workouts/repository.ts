@@ -412,7 +412,14 @@ export async function updateExecution(
 
 export async function upsertLoad(
   db: DbOrTx,
-  values: { executionId: string; itemId: string; setNumber: number; loadKg: number; now: Date },
+  values: {
+    executionId: string;
+    itemId: string;
+    setNumber: number;
+    loadKg: number;
+    completed?: boolean;
+    now: Date;
+  },
 ): Promise<void> {
   await db
     .insert(workoutExecutionLoads)
@@ -421,6 +428,7 @@ export async function upsertLoad(
       itemId: values.itemId,
       setNumber: values.setNumber,
       loadKg: String(values.loadKg),
+      completed: values.completed ?? false,
       updatedAt: values.now,
     })
     .onConflictDoUpdate({
@@ -429,7 +437,11 @@ export async function upsertLoad(
         workoutExecutionLoads.itemId,
         workoutExecutionLoads.setNumber,
       ],
-      set: { loadKg: String(values.loadKg), updatedAt: values.now },
+      set: {
+        loadKg: String(values.loadKg),
+        ...(values.completed === undefined ? {} : { completed: values.completed }),
+        updatedAt: values.now,
+      },
     });
 }
 
@@ -441,6 +453,7 @@ export async function findLoads(db: DbOrTx, executionIds: string[]) {
       itemId: workoutExecutionLoads.itemId,
       setNumber: workoutExecutionLoads.setNumber,
       loadKg: workoutExecutionLoads.loadKg,
+      completed: workoutExecutionLoads.completed,
     })
     .from(workoutExecutionLoads)
     .where(inArray(workoutExecutionLoads.executionId, executionIds))

@@ -538,6 +538,8 @@ export const workoutExecutionLoads = pgTable(
       .references(() => workoutAssignmentItems.id, { onDelete: "cascade" }),
     setNumber: integer("set_number").notNull(),
     loadKg: numeric("load_kg", { precision: 6, scale: 2 }).notNull(),
+    /** Série marcada como concluída pelo aluno (setNumber > 0). */
+    completed: boolean("completed").notNull().default(false),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -161,7 +161,7 @@ export async function saveExecutionLoads(
   deps: AppDeps,
   actor: Actor,
   assignmentId: string,
-  loads: { itemId: string; setNumber: number; loadKg: number }[],
+  loads: { itemId: string; setNumber: number; loadKg: number; completed?: boolean }[],
 ): Promise<AssignmentView> {
   const user = requireAuthenticated(actor);
   const now = deps.clock();
@@ -183,6 +183,7 @@ export async function saveExecutionLoads(
         itemId: load.itemId,
         setNumber: load.setNumber,
         loadKg: load.loadKg,
+        completed: load.completed,
         now,
       });
     }

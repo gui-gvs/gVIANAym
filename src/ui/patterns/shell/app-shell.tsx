@@ -118,6 +118,7 @@ function Brand() {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const inWorkoutSession = /^\/aluno\/treinos\/[^/]+$/.test(pathname);
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useQuery({
@@ -228,14 +229,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-6 md:max-w-5xl md:pb-12">{children}</main>
-        <nav
-          aria-label="Principal"
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 border-t border-white/10 bg-[#101010] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 md:hidden"
-        >
+        {/* Na execução do treino a barra de navegação própria ocupa o rodapé. */}
+        {inWorkoutSession ? null : (
+          <nav
+            aria-label="Principal"
+            className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 border-t border-white/10 bg-[#101010] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 md:hidden"
+          >
           {studentNav.map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} compact />
           ))}
         </nav>
+        )}
       </div>
     </AppFrameProvider>
   );

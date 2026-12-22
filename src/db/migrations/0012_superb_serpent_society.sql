@@ -1,0 +1,1 @@
+ALTER TABLE "workout_execution_loads" ADD COLUMN "completed" boolean DEFAULT false NOT NULL;

@@ -209,6 +209,29 @@ describe("execução do treino", () => {
     );
   });
 
+  it("série concluída persiste; escrita sem o campo não a desmarca; false desmarca", async () => {
+    const s = await scenario();
+    const a = await assign(s, {});
+    const itemId = a.items[0]!.id;
+    await startExecution(ctx.deps, s.student.actor, a.id);
+
+    const done = await saveExecutionLoads(ctx.deps, s.student.actor, a.id, [
+      { itemId, setNumber: 2, loadKg: 40, completed: true },
+    ]);
+    expect(done.execution?.loads.find((l) => l.setNumber === 2)?.completed).toBe(true);
+
+    const keptByLoadOnly = await saveExecutionLoads(ctx.deps, s.student.actor, a.id, [
+      { itemId, setNumber: 2, loadKg: 42 },
+    ]);
+    const kept = keptByLoadOnly.execution?.loads.find((l) => l.setNumber === 2);
+    expect(kept).toMatchObject({ loadKg: 42, completed: true });
+
+    const undone = await saveExecutionLoads(ctx.deps, s.student.actor, a.id, [
+      { itemId, setNumber: 2, loadKg: 42, completed: false },
+    ]);
+    expect(undone.execution?.loads.find((l) => l.setNumber === 2)?.completed).toBe(false);
+  });
+
   it("após finalizar, não aceita novas cargas nem nova execução", async () => {
     const s = await scenario();
     const a = await assign(s, {});

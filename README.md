@@ -6,15 +6,16 @@ Plataforma para personal trainers e alunos. Aplicação web, acessada pelo naveg
 
 ## Documentação
 
-| Documento                                                                          | Para quê                                                         |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [AGENTS-gVIANAym.md](AGENTS-gVIANAym.md)                                           | Diretrizes permanentes para quem altera o projeto                |
-| [gVIANAym-requisitos-para-Claude-Code.md](gVIANAym-requisitos-para-Claude-Code.md) | Requisitos de produto (documento mestre)                         |
-| [ARQUITETURA.md](ARQUITETURA.md)                                                   | Arquitetura viva: stack, decisões com estado, modelo, pendências |
-| [ARQUITETURA-proposta-gVIANAym.md](ARQUITETURA-proposta-gVIANAym.md)               | Proposta original, preservada como registro histórico            |
-| [PROGRESSO.md](PROGRESSO.md)                                                       | O que foi feito e onde o desenvolvimento parou                   |
-| [docs/adr/](docs/adr/README.md)                                                    | Registros de decisões de arquitetura (ADR)                       |
-| [RELATORIO-diagnostico-gVIANAym.md](RELATORIO-diagnostico-gVIANAym.md)             | Diagnóstico inicial (§0 desatualizada; ver PROGRESSO.md)         |
+| Documento                                                                          | Para quê                                                          |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [AGENTS-gVIANAym.md](AGENTS-gVIANAym.md)                                           | Diretrizes permanentes para quem altera o projeto                 |
+| [gVIANAym-requisitos-para-Claude-Code.md](gVIANAym-requisitos-para-Claude-Code.md) | Requisitos de produto (documento mestre)                          |
+| [ARQUITETURA.md](ARQUITETURA.md)                                                   | Arquitetura viva: stack, decisões com estado, modelo, pendências  |
+| [ARQUITETURA-proposta-gVIANAym.md](ARQUITETURA-proposta-gVIANAym.md)               | Proposta original, preservada como registro histórico             |
+| [PROGRESSO.md](PROGRESSO.md)                                                       | O que foi feito e onde o desenvolvimento parou                    |
+| [docs/adr/](docs/adr/README.md)                                                    | Registros de decisões de arquitetura (ADR)                        |
+| [docs/referencias/base44/](docs/referencias/base44/INVENTARIO.md)                  | Capturas do protótipo Base44 e inventário das referências visuais |
+| [RELATORIO-diagnostico-gVIANAym.md](RELATORIO-diagnostico-gVIANAym.md)             | Diagnóstico inicial (§0 desatualizada; ver PROGRESSO.md)          |
 
 ## Stack
 

@@ -18,6 +18,11 @@ export class TestClock {
 
   readonly now: Clock = () => new Date(this.current.getTime());
 
+  /** Volta o relógio para um instante conhecido (usado entre testes). */
+  set(iso: string): void {
+    this.current = new Date(iso);
+  }
+
   advance(milliseconds: number): void {
     this.current = new Date(this.current.getTime() + milliseconds);
   }

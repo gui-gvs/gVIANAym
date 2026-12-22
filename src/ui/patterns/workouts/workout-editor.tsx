@@ -513,22 +513,67 @@ function AssignSection({
             <p className="font-medium">Atribuições deste treino</p>
             <ul className="space-y-2">
               {assignments.map((assignment) => (
-                <li key={assignment.id} className="rounded-md border p-2">
-                  <p>{assignment.studentName}</p>
-                  <p className="text-muted-foreground">
-                    {formatDay(assignment.periodStart)} a {formatDay(assignment.periodEnd)} ·{" "}
-                    {scheduleLabels[assignment.scheduleKind]}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {assignmentStatusLabels[assignment.status]} · criada em{" "}
-                    {formatDateTime(assignment.createdAt)}
-                  </p>
-                </li>
+                <AssignmentRow key={assignment.id} assignment={assignment} onDone={onDone} />
               ))}
             </ul>
           </div>
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+function AssignmentRow({ assignment, onDone }: { assignment: AssignmentView; onDone: () => void }) {
+  const [periodEnd, setPeriodEnd] = useState(addDaysIso(todayIso(), 6));
+  const [error, setError] = useState<string | null>(null);
+
+  async function reopen() {
+    setError(null);
+    try {
+      await apiRequest(`/assignments/${assignment.id}/reopen`, {
+        method: "POST",
+        body: assignment.scheduleKind === "fixed_period" ? { periodEnd } : {},
+      });
+      onDone();
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : "Não foi possível reabrir.");
+    }
+  }
+
+  return (
+    <li className="space-y-1 rounded-md border p-2">
+      <p>{assignment.studentName}</p>
+      <p className="text-muted-foreground">
+        {formatDay(assignment.periodStart)} a {formatDay(assignment.periodEnd)} ·{" "}
+        {scheduleLabels[assignment.scheduleKind]}
+      </p>
+      <p className="text-muted-foreground">
+        {assignmentStatusLabels[assignment.status]} · criada em{" "}
+        {formatDateTime(assignment.createdAt)}
+      </p>
+      {assignment.execution?.status === "finished" ? (
+        <p className="text-muted-foreground">
+          Realizado em {formatDateTime(assignment.execution.finishedAt ?? assignment.createdAt)},
+          com {Math.round(assignment.execution.elapsedSeconds / 60)} min de treino.
+        </p>
+      ) : null}
+      {assignment.status === "not_done" ? (
+        <div className="space-y-2">
+          {assignment.scheduleKind === "fixed_period" ? (
+            <Input
+              aria-label="Nova data final"
+              type="date"
+              min={todayIso()}
+              value={periodEnd}
+              onChange={(e) => setPeriodEnd(e.target.value)}
+            />
+          ) : null}
+          <Button type="button" variant="outline" size="sm" onClick={reopen}>
+            Reabrir treino
+          </Button>
+          <FormAlert message={error} />
+        </div>
+      ) : null}
+    </li>
   );
 }

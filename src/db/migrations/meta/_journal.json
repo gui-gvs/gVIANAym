@@ -43,6 +43,13 @@
       "when": 1797905505718,
       "tag": "0005_boring_spacker_dave",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797905961160,
+      "tag": "0006_regular_nitro",
+      "breakpoints": true
     }
   ]
 }

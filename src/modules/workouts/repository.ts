@@ -5,6 +5,8 @@ import {
   users,
   workoutAssignmentItems,
   workoutAssignments,
+  workoutExecutionLoads,
+  workoutExecutions,
   workoutItems,
   workouts,
 } from "@/db/schema";
@@ -306,3 +308,125 @@ const assignmentColumns = {
   createdAt: workoutAssignments.createdAt,
   updatedAt: workoutAssignments.updatedAt,
 };
+
+export async function findAssignmentRow(
+  db: DbOrTx,
+  assignmentId: string,
+  lock = false,
+): Promise<AssignmentRecord | undefined> {
+  const query = db
+    .select()
+    .from(workoutAssignments)
+    .where(eq(workoutAssignments.id, assignmentId))
+    .limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+/** Marca como "não realizado" as atribuições programadas cujo dia já passou (REQUISITOS §10.1). */
+export async function expireScheduledAssignments(db: DbOrTx, today: string): Promise<number> {
+  const rows = await db
+    .update(workoutAssignments)
+    .set({ status: "not_done", updatedAt: sql`now()` })
+    .where(
+      and(
+        eq(workoutAssignments.status, "scheduled"),
+        sql`(CASE WHEN ${workoutAssignments.scheduleKind} = 'fixed_period'
+              THEN ${workoutAssignments.periodEnd}
+              ELSE COALESCE(${workoutAssignments.chosenStartDate}, ${workoutAssignments.periodEnd})
+            END) < ${today}::date`,
+      ),
+    )
+    .returning({ id: workoutAssignments.id });
+  return rows.length;
+}
+
+export async function setAssignmentFields(
+  db: DbOrTx,
+  assignmentId: string,
+  values: Partial<typeof workoutAssignments.$inferInsert>,
+): Promise<void> {
+  await db.update(workoutAssignments).set(values).where(eq(workoutAssignments.id, assignmentId));
+}
+
+export type ExecutionRecord = typeof workoutExecutions.$inferSelect;
+
+export async function findExecution(
+  db: DbOrTx,
+  assignmentId: string,
+): Promise<ExecutionRecord | undefined> {
+  const [row] = await db
+    .select()
+    .from(workoutExecutions)
+    .where(eq(workoutExecutions.assignmentId, assignmentId))
+    .limit(1);
+  return row;
+}
+
+export async function findExecutions(
+  db: DbOrTx,
+  assignmentIds: string[],
+): Promise<ExecutionRecord[]> {
+  if (assignmentIds.length === 0) return [];
+  return db
+    .select()
+    .from(workoutExecutions)
+    .where(inArray(workoutExecutions.assignmentId, assignmentIds));
+}
+
+export async function insertExecution(
+  db: DbOrTx,
+  values: { assignmentId: string; startedAt: Date },
+): Promise<ExecutionRecord> {
+  const [row] = await db
+    .insert(workoutExecutions)
+    .values({ assignmentId: values.assignmentId, status: "running", startedAt: values.startedAt })
+    .returning();
+  if (!row) throw new Error("insert de execução sem retorno");
+  return row;
+}
+
+export async function updateExecution(
+  db: DbOrTx,
+  executionId: string,
+  values: Partial<typeof workoutExecutions.$inferInsert>,
+): Promise<void> {
+  await db.update(workoutExecutions).set(values).where(eq(workoutExecutions.id, executionId));
+}
+
+export async function upsertLoad(
+  db: DbOrTx,
+  values: { executionId: string; itemId: string; setNumber: number; loadKg: number; now: Date },
+): Promise<void> {
+  await db
+    .insert(workoutExecutionLoads)
+    .values({
+      executionId: values.executionId,
+      itemId: values.itemId,
+      setNumber: values.setNumber,
+      loadKg: String(values.loadKg),
+      updatedAt: values.now,
+    })
+    .onConflictDoUpdate({
+      target: [
+        workoutExecutionLoads.executionId,
+        workoutExecutionLoads.itemId,
+        workoutExecutionLoads.setNumber,
+      ],
+      set: { loadKg: String(values.loadKg), updatedAt: values.now },
+    });
+}
+
+export async function findLoads(db: DbOrTx, executionIds: string[]) {
+  if (executionIds.length === 0) return [];
+  return db
+    .select({
+      executionId: workoutExecutionLoads.executionId,
+      itemId: workoutExecutionLoads.itemId,
+      setNumber: workoutExecutionLoads.setNumber,
+      loadKg: workoutExecutionLoads.loadKg,
+    })
+    .from(workoutExecutionLoads)
+    .where(inArray(workoutExecutionLoads.executionId, executionIds))
+    .orderBy(asc(workoutExecutionLoads.setNumber));
+}

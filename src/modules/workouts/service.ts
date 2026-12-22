@@ -1,3 +1,5 @@
+import { FLEXIBLE_WINDOW_DAYS, todayInTimeZone } from "@/modules/workouts/schedule";
+import { buildAssignmentViews } from "@/modules/workouts/views";
 import { requireAuthenticated, type Actor } from "@/authorization/actor";
 import {
   assertTrainerCanAccessStudent,
@@ -23,7 +25,7 @@ import {
   hasInProgressAssignment,
   insertAssignment,
   insertWorkout,
-  listAssignmentItems,
+  expireScheduledAssignments,
   listAssignmentsOfStudent,
   listAssignmentsOfTrainer,
   listWorkoutItems,
@@ -51,21 +53,6 @@ import { and, eq } from "drizzle-orm";
  * - Não é possível editar ou arquivar enquanto houver execução em andamento.
  * - Duplicar usa "<nome> clone N", com N sem reutilizar números ocupados.
  */
-
-/** Data de hoje no calendário do Brasil (America/Sao_Paulo, ADR-0017). */
-export const TIME_ZONE = "America/Sao_Paulo";
-export const FLEXIBLE_WINDOW_DAYS = 7;
-
-export function todayInTimeZone(now: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
 
 function addDays(isoDay: string, days: number): string {
   const date = new Date(`${isoDay}T00:00:00Z`);
@@ -292,39 +279,6 @@ export async function duplicateWorkout(
   });
 }
 
-function assignmentView(
-  row: AssignmentRow,
-  items: Awaited<ReturnType<typeof listAssignmentItems>>,
-): AssignmentView {
-  return {
-    id: row.id,
-    workoutId: row.workoutId,
-    workoutName: row.workoutName,
-    studentId: row.studentId,
-    studentName: row.studentName,
-    scheduleKind: row.scheduleKind,
-    periodStart: row.periodStart,
-    periodEnd: row.periodEnd,
-    chosenStartDate: row.chosenStartDate,
-    status: row.status,
-    createdAt: row.createdAt.toISOString(),
-    items: items
-      .filter((item) => item.assignmentId === row.id)
-      .map((item) => ({
-        id: item.id,
-        position: item.position,
-        exerciseId: item.exerciseId ?? "",
-        exerciseName: item.exerciseName,
-        muscleGroup: item.muscleGroup,
-        sets: item.sets,
-        reps: item.reps,
-        restSeconds: item.restSeconds,
-        loadKg: item.loadKg === null ? null : Number(item.loadKg),
-        notes: item.notes,
-      })),
-  };
-}
-
 /**
  * Atribui o treino ao aluno com vínculo ativo. Cria uma cópia imutável dos
  * exercícios. O mesmo treino pode ser atribuído de novo, inclusive em datas
@@ -382,7 +336,7 @@ export async function assignWorkout(
       studentName,
       studentUsername: "",
     };
-    return assignmentView(row, await listAssignmentItems(tx, [assignment.id]));
+    return (await buildAssignmentViews(tx, [row], { now, today, viewer: "trainer" }))[0]!;
   });
 }
 
@@ -394,8 +348,11 @@ export async function listTrainerAssignments(
 ): Promise<AssignmentView[]> {
   const trainer = await requireTrainer(deps.db, actor);
   if (studentId) await assertTrainerCanAccessStudent(deps.db, trainer.userId, studentId);
+  const now = deps.clock();
+  const today = todayInTimeZone(now);
+  await expireScheduledAssignments(deps.db, today);
   const rows = await listAssignmentsOfTrainer(deps.db, trainer.userId, studentId);
-  return buildAssignmentViews(deps.db, rows);
+  return buildAssignmentViews(deps.db, rows, { now, today, viewer: "trainer" });
 }
 
 /** Atribuições recebidas pelo aluno, de todos os personais. */
@@ -404,14 +361,9 @@ export async function listStudentAssignments(
   actor: Actor,
 ): Promise<AssignmentView[]> {
   const user = requireAuthenticated(actor);
+  const now = deps.clock();
+  const today = todayInTimeZone(now);
+  await expireScheduledAssignments(deps.db, today);
   const rows = await listAssignmentsOfStudent(deps.db, user.userId);
-  return buildAssignmentViews(deps.db, rows);
-}
-
-async function buildAssignmentViews(db: DbOrTx, rows: AssignmentRow[]): Promise<AssignmentView[]> {
-  const items = await listAssignmentItems(
-    db,
-    rows.map((row) => row.id),
-  );
-  return rows.map((row) => assignmentView(row, items));
+  return buildAssignmentViews(deps.db, rows, { now, today, viewer: "student" });
 }

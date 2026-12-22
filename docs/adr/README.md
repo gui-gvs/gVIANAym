@@ -26,6 +26,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0015](0015-vinculos-bloqueio-e-ativacao-de-personal.md) | Vínculos, bloqueio e ativação de personal       | Aceita (decisões da seção 3 a confirmar) |
 | [0016](0016-biblioteca-de-exercicios.md) | Biblioteca de exercícios (central e particular) | Aceita (mídia por upload pendente) |
 | [0017](0017-treinos-e-atribuicoes.md) | Treinos, atribuições por cópia e duplicação | Aceita |
+| [0018](0018-programacao-e-execucao-de-treinos.md) | Programação, execução e status de treinos | Aceita (regra de datas a confirmar) |
 
 ## Estados
 

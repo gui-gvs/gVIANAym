@@ -482,3 +482,65 @@ export const workoutAssignmentItems = pgTable(
     check("workout_assignment_items_rest_range", sql`${t.restSeconds} BETWEEN 0 AND 600`),
   ],
 );
+
+/** Estado interno da execução (REQUISITOS §11). O aluno pausa e retoma; o cronômetro é do servidor. */
+export const workoutExecutionStatus = pgEnum("workout_execution_status", [
+  "running",
+  "paused",
+  "finished",
+]);
+
+/** Uma execução por atribuição: registro do que o aluno fez, preservado depois da conclusão. */
+export const workoutExecutions = pgTable(
+  "workout_executions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .unique()
+      .references(() => workoutAssignments.id, { onDelete: "cascade" }),
+    status: workoutExecutionStatus("status").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    /** Instante em que a pausa atual começou (nulo quando não está pausado). */
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    /** Soma das pausas já encerradas, em milissegundos. */
+    pausedMs: integer("paused_ms").notNull().default(0),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Tempo efetivo de treino, sem as pausas (preenchido ao finalizar). */
+    durationSeconds: integer("duration_seconds"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("workout_executions_paused_ms_nonneg", sql`${t.pausedMs} >= 0`),
+    check(
+      "workout_executions_finish_consistency",
+      sql`(${t.status} = 'finished') = (${t.finishedAt} IS NOT NULL)`,
+    ),
+    check(
+      "workout_executions_pause_consistency",
+      sql`(${t.status} = 'paused') = (${t.pausedAt} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** Carga registrada pelo aluno: geral do exercício (setNumber 0) ou por série. */
+export const workoutExecutionLoads = pgTable(
+  "workout_execution_loads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    executionId: uuid("execution_id")
+      .notNull()
+      .references(() => workoutExecutions.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => workoutAssignmentItems.id, { onDelete: "cascade" }),
+    setNumber: integer("set_number").notNull(),
+    loadKg: numeric("load_kg", { precision: 6, scale: 2 }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("workout_execution_loads_unique").on(t.executionId, t.itemId, t.setNumber),
+    check("workout_execution_loads_set_range", sql`${t.setNumber} BETWEEN 0 AND 20`),
+    check("workout_execution_loads_load_nonneg", sql`${t.loadKg} >= 0`),
+  ],
+);

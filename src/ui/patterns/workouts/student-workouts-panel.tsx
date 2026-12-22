@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/ui/components/badge";
@@ -61,6 +62,9 @@ export function StudentWorkoutsPanel() {
                   ? `Escolha o início entre ${formatDay(assignment.periodStart)} e ${formatDay(assignment.periodEnd)}.`
                   : `Período: ${formatDay(assignment.periodStart)} a ${formatDay(assignment.periodEnd)}.`}
               </p>
+              <Link className="font-medium underline" href={`/aluno/treinos/${assignment.id}`}>
+                Abrir treino
+              </Link>
               <ol className="list-decimal space-y-1 pl-5">
                 {assignment.items.map((item) => (
                   <li key={item.id}>

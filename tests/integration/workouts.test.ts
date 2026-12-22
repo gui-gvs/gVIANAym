@@ -18,7 +18,6 @@ import {
   listTrainerAssignments,
   listWorkouts,
   nextCloneName,
-  todayInTimeZone,
   updateWorkout,
 } from "@/modules/workouts/service";
 import {
@@ -26,6 +25,7 @@ import {
   workoutInputSchema,
   type WorkoutInput,
 } from "@/shared/contracts/workouts";
+import { todayInTimeZone } from "@/modules/workouts/schedule";
 import { createTestContext, resetDatabase, type TestContext } from "./helpers";
 import { link, studentOf, trainerOf } from "./people";
 

@@ -19,7 +19,8 @@ export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type DbOrTx = Database | Tx;
 
 export function createDatabase(url: string): Database {
-  const connection = postgres(url, { max: 10, prepare: true });
+  // Avisos do PostgreSQL (NOTICE, como truncar em cascata) não são erros: não poluem a saída.
+  const connection = postgres(url, { max: 10, prepare: true, onnotice: () => {} });
   const db = drizzle(connection, { schema });
   return Object.assign(db, { $client: connection });
 }

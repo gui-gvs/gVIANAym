@@ -110,6 +110,24 @@ export interface WorkoutView {
   updatedAt: string;
 }
 
+export interface ExecutionLoadView {
+  itemId: string;
+  setNumber: number;
+  loadKg: number;
+}
+
+export interface ExecutionView {
+  status: "running" | "paused" | "finished";
+  startedAt: string;
+  finishedAt: string | null;
+  /** Tempo efetivo calculado pelo servidor, sem as pausas. */
+  elapsedSeconds: number;
+  loads: ExecutionLoadView[];
+}
+
+export type DisplayStatus =
+  "awaiting_start_choice" | "scheduled" | "pending" | "in_progress" | "completed" | "not_done";
+
 export interface AssignmentView {
   id: string;
   workoutId: string;
@@ -121,9 +139,36 @@ export interface AssignmentView {
   periodEnd: string;
   chosenStartDate: string | null;
   status: "scheduled" | "in_progress" | "completed" | "not_done";
+  displayStatus: DisplayStatus;
+  /** Dia em que o treino pode começar, ou nulo enquanto o aluno não escolher (início flexível). */
+  opensOn: string | null;
+  /** Último dia em que o treino fica pendente; depois disso vira não realizado. */
+  dueOn: string;
+  /** Execução: para o personal, só aparece depois que o aluno finaliza (REQUISITOS §11). */
+  execution: ExecutionView | null;
   items: WorkoutItemView[];
   createdAt: string;
 }
 
 export type WorkoutInput = z.infer<typeof workoutInputSchema>;
 export type AssignWorkoutInput = z.infer<typeof assignWorkoutSchema>;
+
+export const chooseStartSchema = z.object({ date: isoDate }).strict();
+
+export const executionLoadsSchema = z
+  .object({
+    loads: z
+      .array(
+        z.object({
+          itemId: z.uuid(),
+          setNumber: z.number().int().min(0).max(20),
+          loadKg: z.number().min(0, "Carga não pode ser negativa.").max(1000, "Carga muito alta."),
+        }),
+      )
+      .min(1, "Informe ao menos uma carga.")
+      .max(300),
+  })
+  .strict();
+
+/** Reabertura pelo personal. No período fixo informe a nova data final; no início flexível a janela é recalculada a partir de hoje. */
+export const reopenSchema = z.object({ periodEnd: isoDate.optional() }).strict();

@@ -1,4 +1,5 @@
 import type { Actor } from "@/authorization/actor";
+import { recordAudit } from "@/modules/audit/service";
 import { requireAuthenticated } from "@/authorization/actor";
 import {
   assertTrainerCanAccessStudent,
@@ -322,6 +323,11 @@ export async function archiveNote(deps: AppDeps, actor: Actor, noteId: string): 
   const ator = await requireTrainer(deps.db, actor);
   await loadAuthoredNote(deps.db, ator.userId, noteId);
   await updateNoteRow(deps.db, noteId, { archivedAt: deps.clock(), updatedAt: deps.clock() });
+  await recordAudit(
+    deps.db,
+    { actorId: ator.userId, action: "note.archived", targetType: "note", targetId: noteId },
+    deps.clock(),
+  );
 }
 
 /**

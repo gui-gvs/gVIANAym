@@ -78,6 +78,13 @@
       "when": 1797908898488,
       "tag": "0010_numerous_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797909510116,
+      "tag": "0011_fair_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import type { Actor } from "@/authorization/actor";
+import { recordAudit } from "@/modules/audit/service";
 import { requireAuthenticated } from "@/authorization/actor";
 import type { DbOrTx } from "@/db/client";
 import type { AppDeps } from "@/shared/deps";
@@ -166,6 +167,11 @@ export async function removeReview(deps: AppDeps, actor: Actor, reviewId: string
   const ator = requireAuthenticated(actor);
   await loadOwnReview(deps.db, ator.userId, reviewId);
   await updateReviewRow(deps.db, reviewId, { removedAt: deps.clock(), updatedAt: deps.clock() });
+  await recordAudit(
+    deps.db,
+    { actorId: ator.userId, action: "review.removed", targetType: "review", targetId: reviewId },
+    deps.clock(),
+  );
 }
 
 /** Personal responde publicamente à avaliação recebida. */

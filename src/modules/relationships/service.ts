@@ -1,4 +1,5 @@
 import { requireAuthenticated, type Actor } from "@/authorization/actor";
+import { recordAudit } from "@/modules/audit/service";
 import { isBlockedBy, requireTrainer } from "@/authorization/policies";
 import type { DbOrTx } from "@/db/client";
 import { AppError } from "@/shared/errors/app-error";
@@ -119,6 +120,11 @@ export async function createConnectionCode(
         expiresAt,
         now,
       });
+      await recordAudit(
+        deps.db,
+        { actorId: trainer.userId, action: "connection.created", targetType: "connection_code" },
+        now,
+      );
       return { code: formatted, expiresAt: expiresAt.toISOString() };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -202,6 +208,17 @@ export async function confirmConnection(
       now,
     });
     const trainer = await findUserPublicName(tx, usable.trainerId);
+    await recordAudit(
+      tx,
+      {
+        actorId: student.userId,
+        action: "connection.confirmed",
+        targetType: "relationship",
+        targetId: relationship.id,
+        metadata: { trainerId: usable.trainerId },
+      },
+      now,
+    );
     return { ok: true as const, relationship, trainer };
   });
 
@@ -245,6 +262,17 @@ export async function endRelationship(
       // Sem vínculo, o aluno sai dos grupos deste personal (REQUISITOS §18, regra 7).
       await endMembershipsOfPair(tx, relationship.trainerId, relationship.studentId, endedBy, now);
     }
+    await recordAudit(
+      tx,
+      {
+        actorId: ator.userId,
+        action: "relationship.ended",
+        targetType: "relationship",
+        targetId: relationship.id,
+        metadata: { endedBy },
+      },
+      now,
+    );
     return closed;
   });
 
@@ -316,6 +344,16 @@ export async function blockStudent(
         throw new AppError("CONFLICT", "Este aluno já está bloqueado.");
       }
       await insertBlock(tx, { trainerId: trainer.userId, studentId, now });
+      await recordAudit(
+        tx,
+        {
+          actorId: trainer.userId,
+          action: "student.blocked",
+          targetType: "student",
+          targetId: studentId,
+        },
+        now,
+      );
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -341,10 +379,20 @@ export async function unblockStudent(
 ): Promise<void> {
   const trainer = await requireTrainer(deps.db, actor);
   const ended = await endBlock(deps.db, trainer.userId, studentId, deps.clock());
-
   if (!ended) {
     throw new AppError("NOT_FOUND", "Bloqueio não encontrado.");
   }
+
+  await recordAudit(
+    deps.db,
+    {
+      actorId: trainer.userId,
+      action: "student.unblocked",
+      targetType: "student",
+      targetId: studentId,
+    },
+    deps.clock(),
+  );
 
   logger.info({ event: "block.removed" });
 }

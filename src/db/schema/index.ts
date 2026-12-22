@@ -588,10 +588,7 @@ export const groupMembers = pgTable(
       .on(t.groupId, t.studentId)
       .where(sql`${t.leftAt} IS NULL`),
     index("group_members_student_idx").on(t.studentId, t.leftAt),
-    check(
-      "group_members_left_consistency",
-      sql`(${t.leftAt} IS NULL) = (${t.leftBy} IS NULL)`,
-    ),
+    check("group_members_left_consistency", sql`(${t.leftAt} IS NULL) = (${t.leftBy} IS NULL)`),
   ],
 );
 
@@ -682,14 +679,8 @@ export const goals = pgTable(
     check("goals_name_not_blank", sql`length(btrim(${t.name})) > 0`),
     check("goals_period_order", sql`${t.dueDate} >= ${t.startDate}`),
     check("goals_progress_range", sql`${t.progress} BETWEEN 0 AND 100`),
-    check(
-      "goals_achieved_is_complete",
-      sql`${t.status} <> 'achieved' OR ${t.progress} = 100`,
-    ),
-    check(
-      "goals_kind_consistency",
-      sql`(${t.kind} = 'trainer') = (${t.trainerId} IS NOT NULL)`,
-    ),
+    check("goals_achieved_is_complete", sql`${t.status} <> 'achieved' OR ${t.progress} = 100`),
+    check("goals_kind_consistency", sql`(${t.kind} = 'trainer') = (${t.trainerId} IS NOT NULL)`),
     check(
       "goals_personal_is_student_owned",
       sql`${t.kind} = 'trainer' OR (${t.responsible} = 'student' AND ${t.createdById} = ${t.studentId})`,
@@ -737,26 +728,11 @@ export const measurements = pgTable(
       "measurements_height_range",
       sql`${t.heightCm} IS NULL OR ${t.heightCm} BETWEEN 50 AND 260`,
     ),
-    check(
-      "measurements_chest_range",
-      sql`${t.chestCm} IS NULL OR ${t.chestCm} BETWEEN 10 AND 300`,
-    ),
-    check(
-      "measurements_waist_range",
-      sql`${t.waistCm} IS NULL OR ${t.waistCm} BETWEEN 10 AND 300`,
-    ),
-    check(
-      "measurements_hip_range",
-      sql`${t.hipCm} IS NULL OR ${t.hipCm} BETWEEN 10 AND 300`,
-    ),
-    check(
-      "measurements_arm_range",
-      sql`${t.armCm} IS NULL OR ${t.armCm} BETWEEN 10 AND 300`,
-    ),
-    check(
-      "measurements_thigh_range",
-      sql`${t.thighCm} IS NULL OR ${t.thighCm} BETWEEN 10 AND 300`,
-    ),
+    check("measurements_chest_range", sql`${t.chestCm} IS NULL OR ${t.chestCm} BETWEEN 10 AND 300`),
+    check("measurements_waist_range", sql`${t.waistCm} IS NULL OR ${t.waistCm} BETWEEN 10 AND 300`),
+    check("measurements_hip_range", sql`${t.hipCm} IS NULL OR ${t.hipCm} BETWEEN 10 AND 300`),
+    check("measurements_arm_range", sql`${t.armCm} IS NULL OR ${t.armCm} BETWEEN 10 AND 300`),
+    check("measurements_thigh_range", sql`${t.thighCm} IS NULL OR ${t.thighCm} BETWEEN 10 AND 300`),
   ],
 );
 
@@ -856,10 +832,30 @@ export const reviews = pgTable(
     check("reviews_comment_not_blank", sql`length(btrim(${t.comment})) > 0`),
     check("reviews_comment_size", sql`length(${t.comment}) <= 1000`),
     check("reviews_reply_size", sql`${t.replyBody} IS NULL OR length(${t.replyBody}) <= 1000`),
-    check(
-      "reviews_reply_consistency",
-      sql`(${t.replyBody} IS NULL) = (${t.repliedAt} IS NULL)`,
-    ),
+    check("reviews_reply_consistency", sql`(${t.replyBody} IS NULL) = (${t.repliedAt} IS NULL)`),
     check("reviews_not_self", sql`${t.trainerId} <> ${t.studentId}`),
+  ],
+);
+
+/**
+ * Trilha de auditoria de ações sensíveis (ARQUITETURA §5, AGENTS §7). Guarda
+ * quem fez o quê e sobre qual registro, sem dados pessoais: `metadata` contém
+ * só identificadores e códigos de ação. Não é apagada pela aplicação.
+ */
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    action: varchar("action", { length: 60 }).notNull(),
+    targetType: varchar("target_type", { length: 40 }).notNull(),
+    targetId: varchar("target_id", { length: 64 }),
+    metadata: jsonb("metadata").notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("audit_events_actor_idx").on(t.actorId, t.createdAt),
+    index("audit_events_action_idx").on(t.action, t.createdAt),
+    check("audit_events_action_not_blank", sql`length(btrim(${t.action})) > 0`),
   ],
 );

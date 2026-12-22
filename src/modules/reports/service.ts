@@ -1,4 +1,5 @@
 import type { Actor } from "@/authorization/actor";
+import { recordAudit } from "@/modules/audit/service";
 import { requireAuthenticated } from "@/authorization/actor";
 import { assertTrainerCanAccessStudent, requireTrainer } from "@/authorization/policies";
 import {
@@ -165,6 +166,7 @@ export async function exportStudentCsv(
   studentId?: string,
 ): Promise<string> {
   const data = await loadStudentReportData(deps, actor, studentId);
+  await auditExport(deps, actor, `student.${kind}`, studentId);
   switch (kind) {
     case "workouts":
       return toCsv(WORKOUT_HEADERS, workoutRows(data.workouts));
@@ -209,9 +211,31 @@ export async function exportStudentCsv(
   }
 }
 
+/** Registra a exportação na trilha de auditoria (sem conteúdo, só o tipo e o alvo). */
+async function auditExport(
+  deps: AppDeps,
+  actor: Actor,
+  kind: string,
+  studentId: string | null | undefined,
+): Promise<void> {
+  const ator = requireAuthenticated(actor);
+  await recordAudit(
+    deps.db,
+    {
+      actorId: ator.userId,
+      action: "export.generated",
+      targetType: "export",
+      targetId: studentId ?? null,
+      metadata: { kind },
+    },
+    deps.clock(),
+  );
+}
+
 /** Lista de alunos com vínculo ativo do personal. */
 export async function exportTrainerStudentsCsv(deps: AppDeps, actor: Actor): Promise<string> {
   const trainer = await requireTrainer(deps.db, actor);
+  await auditExport(deps, actor, "trainer.students", null);
   const rows = await listActiveRelationshipsOfTrainer(deps.db, trainer.userId);
   return toCsv(
     ["Aluno", "Usuário", "Vínculo iniciado em", "Bloqueado"],
@@ -227,6 +251,7 @@ export async function exportTrainerStudentsCsv(deps: AppDeps, actor: Actor): Pro
 /** Avaliações recebidas pelo personal. */
 export async function exportTrainerReviewsCsv(deps: AppDeps, actor: Actor): Promise<string> {
   const trainer = await requireTrainer(deps.db, actor);
+  await auditExport(deps, actor, "trainer.reviews", null);
   const rows = await listPublicReviews(deps.db, trainer.userId);
   return toCsv(
     ["Data", "Nota", "Comentário", "Resposta do personal", "Data da resposta"],
@@ -246,5 +271,7 @@ export async function exportStudentPdf(
   actor: Actor,
   studentId?: string,
 ): Promise<Uint8Array> {
-  return renderStudentReport(await loadStudentReportData(deps, actor, studentId));
+  const data = await loadStudentReportData(deps, actor, studentId);
+  await auditExport(deps, actor, "student.report_pdf", studentId);
+  return renderStudentReport(data);
 }

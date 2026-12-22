@@ -1,4 +1,5 @@
 import { requireAuthenticated, type Actor } from "@/authorization/actor";
+import { recordAudit } from "@/modules/audit/service";
 import { AppError } from "@/shared/errors/app-error";
 import type { AppDeps } from "@/shared/deps";
 import { verificationMessage } from "@/shared/email/templates";
@@ -228,6 +229,17 @@ export async function requestAccountDeletion(
     );
   }
 
+  await recordAudit(
+    deps.db,
+    {
+      actorId: user.id,
+      action: "account.deletion_requested",
+      targetType: "account",
+      targetId: user.id,
+    },
+    deps.clock(),
+  );
+
   return {
     deletionRequestedAt: requestedAt.toISOString(),
     deletionDeadline: deletionDeadline(requestedAt).toISOString(),
@@ -242,4 +254,14 @@ export async function cancelAccountDeletion(deps: AppDeps, actor: Actor): Promis
   }
 
   await updateUser(deps.db, user.id, { status: "active", deletionRequestedAt: null }, deps.clock());
+  await recordAudit(
+    deps.db,
+    {
+      actorId: user.id,
+      action: "account.deletion_cancelled",
+      targetType: "account",
+      targetId: user.id,
+    },
+    deps.clock(),
+  );
 }

@@ -32,6 +32,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0021](0021-chat-e-observacoes.md) | Chat e observações | Aceita |
 | [0022](0022-avaliacoes-de-personais.md) | Avaliações de personais | Aceita (moderação pendente) |
 | [0023](0023-relatorios-e-exportacao.md) | Relatórios e exportação (PDF e CSV) | Aceita (modelos provisórios) |
+| [0024](0024-seguranca-auditoria-e-navegacao.md) | Segurança, auditoria, navegação e início | Aceita (CSP estrita e retenção pendentes) |
 
 ## Estados
 

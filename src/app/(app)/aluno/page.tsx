@@ -1,10 +1,9 @@
-import { PageShell } from "@/ui/patterns/auth/auth-shell";
-import { StudentDashboard } from "@/ui/patterns/dashboard/dashboards";
+import { StudentHome } from "@/ui/patterns/dashboard/student-home";
 
 export default function StudentHomePage() {
   return (
-    <PageShell title="Início" description="Seus treinos em aberto, avisos e metas." wide>
-      <StudentDashboard />
-    </PageShell>
+    <div className="mx-auto w-full max-w-5xl">
+      <StudentHome />
+    </div>
   );
 }

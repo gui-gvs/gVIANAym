@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Archive, Dumbbell, Plus } from "lucide-react";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
@@ -106,56 +107,88 @@ export function ExercisesPanel() {
   const selectClass =
     "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+  const origins: Array<{ value: Filters["scope"]; label: string }> = [
+    { value: "", label: "Todos" },
+    { value: "central", label: "Biblioteca central" },
+    { value: "private", label: "Minha biblioteca" },
+  ];
+  const total = query.data?.exercises.length ?? 0;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <section aria-labelledby="lista-exercicios" className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <FormField id="filtro-busca" label="Buscar por nome">
-            <Input
-              id="filtro-busca"
-              value={filters.q}
-              onChange={(event) => setFilters({ ...filters, q: event.target.value })}
-              placeholder="Ex.: supino"
-            />
-          </FormField>
-          <FormField id="filtro-grupo" label="Grupo muscular">
-            <select
-              id="filtro-grupo"
-              className={selectClass}
-              value={filters.group}
-              onChange={(event) =>
-                setFilters({ ...filters, group: event.target.value as Filters["group"] })
-              }
-            >
-              <option value="">Todos</option>
-              {muscleGroupValues.map((value) => (
-                <option key={value} value={value}>
-                  {muscleGroupLabels[value]}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField id="filtro-origem" label="Origem">
-            <select
-              id="filtro-origem"
-              className={selectClass}
-              value={filters.scope}
-              onChange={(event) =>
-                setFilters({ ...filters, scope: event.target.value as Filters["scope"] })
-              }
-            >
-              <option value="">Todas</option>
-              <option value="central">Biblioteca central</option>
-              <option value="private">Particulares</option>
-            </select>
-          </FormField>
+    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <section aria-labelledby="lista-exercicios" className="min-w-0 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs tracking-widest text-primary uppercase">
+              Biblioteca de exercícios
+            </p>
+            <h2 id="lista-exercicios" className="sr-only">
+              Exercícios
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {query.isSuccess
+                ? `${total} ${total === 1 ? "exercício" : "exercícios"} encontrados`
+                : "Carregando…"}
+            </p>
+          </div>
+          <div
+            role="tablist"
+            aria-label="Origem dos exercícios"
+            className="flex flex-wrap gap-1 rounded-lg border p-1"
+          >
+            {origins.map((origin) => (
+              <button
+                key={origin.label}
+                type="button"
+                role="tab"
+                aria-selected={filters.scope === origin.value}
+                onClick={() => setFilters({ ...filters, scope: origin.value })}
+                className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${
+                  filters.scope === origin.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {origin.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <h2 id="lista-exercicios" className="text-lg font-semibold">
-          Exercícios
-        </h2>
+        <div className="flex flex-col gap-3">
+          <FormField id="filtro-busca" label="Buscar exercício">
+            <Input
+              id="filtro-busca"
+              type="search"
+              value={filters.q}
+              onChange={(event) => setFilters({ ...filters, q: event.target.value })}
+              placeholder="Buscar exercício pelo nome"
+            />
+          </FormField>
+          <div role="group" aria-label="Grupo muscular" className="flex flex-wrap gap-2">
+            {[
+              { value: "" as const, label: "Todos os grupos" },
+              ...muscleGroupValues.map((value) => ({ value, label: muscleGroupLabels[value] })),
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                aria-pressed={filters.group === chip.value}
+                onClick={() => setFilters({ ...filters, group: chip.value })}
+                className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
+                  filters.group === chip.value
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-white/15 text-muted-foreground hover:border-white/30"
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {notice ? (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-sm text-primary">
             {notice}
           </p>
         ) : null}
@@ -178,23 +211,31 @@ export function ExercisesPanel() {
             description="Ajuste os filtros ou crie um exercício particular."
           />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {query.data.exercises.map((exercise) => (
               <li key={exercise.id}>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">{exercise.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2 text-sm">
-                    <div className="flex flex-wrap gap-2">
-                      <Badge>{exercise.muscleGroupLabel}</Badge>
-                      <Badge>{exercise.scope === "central" ? "Central" : "Particular"}</Badge>
-                      {exercise.isDemo ? <Badge>Demonstração</Badge> : null}
+                <article className="flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/50">
+                  <div className="flex h-24 items-center justify-between bg-gradient-to-br from-white/[0.06] to-transparent px-4">
+                    <span className="text-[11px] tracking-widest text-muted-foreground uppercase">
+                      {exercise.muscleGroupLabel}
+                    </span>
+                    <span className="flex size-9 items-center justify-center rounded-full border border-white/15 text-primary">
+                      <Dumbbell aria-hidden className="size-4" />
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold leading-snug">{exercise.name}</h3>
+                      <Badge variant="outline" className="shrink-0">
+                        {exercise.scope === "central" ? "Central" : "Particular"}
+                      </Badge>
                     </div>
                     {exercise.description ? (
-                      <p className="text-muted-foreground">{exercise.description}</p>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">
+                        {exercise.description}
+                      </p>
                     ) : null}
-                    <p className="text-muted-foreground">
+                    <p className="mt-auto text-xs text-muted-foreground">
                       {[
                         exercise.defaultSets ? `${exercise.defaultSets} séries` : null,
                         exercise.defaultReps ? `${exercise.defaultReps} repetições` : null,
@@ -206,28 +247,32 @@ export function ExercisesPanel() {
                         .join(" · ")}
                     </p>
                     {exercise.canEdit ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busyId === exercise.id}
-                        onClick={() => archive(exercise)}
-                      >
-                        Arquivar
-                      </Button>
+                      <div className="pt-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busyId === exercise.id}
+                          onClick={() => archive(exercise)}
+                        >
+                          <Archive aria-hidden /> Arquivar
+                        </Button>
+                      </div>
                     ) : null}
-                  </CardContent>
-                </Card>
+                  </div>
+                </article>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section aria-labelledby="novo-exercicio">
+      <section aria-labelledby="novo-exercicio" className="lg:sticky lg:top-6 lg:self-start">
         <Card>
           <CardHeader>
-            <CardTitle id="novo-exercicio">Novo exercício particular</CardTitle>
+            <CardTitle id="novo-exercicio" className="text-base">
+              Novo exercício particular
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <form className="space-y-3" onSubmit={handleCreate} noValidate>
@@ -274,7 +319,9 @@ export function ExercisesPanel() {
                   />
                 </FormField>
               </div>
-              <Button type="submit">Criar exercício</Button>
+              <Button type="submit" className="w-full">
+                <Plus aria-hidden /> Criar exercício
+              </Button>
             </form>
           </CardContent>
         </Card>

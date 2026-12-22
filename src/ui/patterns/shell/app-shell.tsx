@@ -80,10 +80,21 @@ export function initialsOf(name: string): string {
     .split(/\s+/)
     .map((word) => word[0])
     .filter((letter): letter is string => Boolean(letter));
-  return (letters[0] ?? "?").toUpperCase() + (letters.length > 1 ? (letters.at(-1) ?? "").toUpperCase() : "");
+  return (
+    (letters[0] ?? "?").toUpperCase() +
+    (letters.length > 1 ? (letters.at(-1) ?? "").toUpperCase() : "")
+  );
 }
 
-function NavLink({ item, pathname, compact }: { item: NavItem; pathname: string; compact?: boolean }) {
+function NavLink({
+  item,
+  pathname,
+  compact,
+}: {
+  item: NavItem;
+  pathname: string;
+  compact?: boolean;
+}) {
   const active = isActive(pathname, item.href);
   const Icon = item.icon;
   return (
@@ -96,8 +107,13 @@ function NavLink({ item, pathname, compact }: { item: NavItem; pathname: string;
         active ? "bg-white/10 text-white" : "text-white/70",
       )}
     >
-      {active && !compact ? <span className="-ml-3 h-6 w-1 rounded-full bg-primary" aria-hidden="true" /> : null}
-      <Icon className={cn("shrink-0", compact ? "size-5" : "size-4", active ? "text-primary" : "")} aria-hidden="true" />
+      {active && !compact ? (
+        <span className="-ml-3 h-6 w-1 rounded-full bg-primary" aria-hidden="true" />
+      ) : null}
+      <Icon
+        className={cn("shrink-0", compact ? "size-5" : "size-4", active ? "text-primary" : "")}
+        aria-hidden="true"
+      />
       <span className={compact ? "truncate" : ""}>{item.label}</span>
     </Link>
   );
@@ -146,7 +162,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (session.isError) {
     return (
       <div className="p-6">
-        <EmptyState title="Não foi possível carregar sua sessão." description="Tente atualizar a página." />
+        <EmptyState
+          title="Não foi possível carregar sua sessão."
+          description="Tente atualizar a página."
+        />
       </div>
     );
   }
@@ -190,7 +209,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {initialsOf(me.fullName)}
               </span>
             </header>
-            <nav aria-label="Principal" className="flex gap-1 overflow-x-auto border-b border-white/10 px-3 py-2 md:hidden">
+            <nav
+              aria-label="Principal"
+              className="flex gap-1 overflow-x-auto border-b border-white/10 px-3 py-2 md:hidden"
+            >
               {trainerNav.map((item) => (
                 <Link
                   key={item.href}
@@ -218,27 +240,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-10 border-b border-white/10 bg-background/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
             <Brand />
-            <nav aria-label="Menu do aluno" className="hidden items-center gap-1 md:flex">
+            <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
               {[...studentNav.slice(0, 4), ...studentExtra].map((item) => (
                 <NavLink key={item.href} item={item} pathname={pathname} />
               ))}
             </nav>
-            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold" aria-label={me.fullName}>
+            <span
+              className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold"
+              aria-label={me.fullName}
+            >
               {initialsOf(me.fullName)}
             </span>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-6 md:max-w-5xl md:pb-12">{children}</main>
+        <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-6 md:max-w-5xl md:pb-12">
+          {children}
+        </main>
         {/* Na execução do treino a barra de navegação própria ocupa o rodapé. */}
         {inWorkoutSession ? null : (
           <nav
             aria-label="Principal"
             className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 border-t border-white/10 bg-[#101010] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 md:hidden"
           >
-          {studentNav.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} compact />
-          ))}
-        </nav>
+            {studentNav.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} compact />
+            ))}
+          </nav>
         )}
       </div>
     </AppFrameProvider>

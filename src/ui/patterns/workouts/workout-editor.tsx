@@ -203,6 +203,7 @@ function WorkoutForm({
       <form className="space-y-4" onSubmit={save} noValidate>
         <Card>
           <CardHeader>
+            <p className="text-[11px] tracking-widest text-primary uppercase">Etapa 1</p>
             <CardTitle>Dados do treino</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -231,11 +232,21 @@ function WorkoutForm({
 
         <Card>
           <CardHeader>
+            <p className="text-[11px] tracking-widest text-primary uppercase">Etapa 2</p>
             <CardTitle>Exercícios</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Adicione exercícios ao treino.</p>
+              <p className="text-sm text-muted-foreground">
+                Nenhum exercício adicionado. Comece pela{" "}
+                <a
+                  href="/personal/biblioteca"
+                  className="text-primary underline underline-offset-4"
+                >
+                  biblioteca
+                </a>
+                .
+              </p>
             ) : (
               <ol className="space-y-3">
                 {items.map((item, index) => (

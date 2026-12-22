@@ -1,70 +1,164 @@
 "use client";
 
 import Link from "next/link";
-import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { useQuery } from "@tanstack/react-query";
+import { Activity, CalendarCheck, Dumbbell, MessageSquare, Plus, Star, Users } from "lucide-react";
+import { useSessionGuard } from "@/ui/patterns/auth/use-session-guard";
 import { Badge } from "@/ui/components/badge";
+import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { EmptyState, ErrorState, LoadingState } from "@/ui/patterns/state-message";
+import { initialsOf } from "@/ui/patterns/shell/app-shell";
 import { apiRequest } from "@/shared/http/api-client";
-import type { TrainerDashboardView, StudentDashboardView } from "@/modules/dashboard/service";
+import type { TrainerDashboardView } from "@/modules/dashboard/service";
 
 const statusLabel: Record<string, string> = {
-  awaiting_start_choice: "Aguardando escolha de início",
+  awaiting_start_choice: "Aguardando escolha",
   pending: "Pendente",
   in_progress: "Em andamento",
 };
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+interface SessionContext {
+  fullName: string;
+}
+
+function Stat({
+  label,
+  value,
+  caption,
+  icon: Icon,
+}: {
+  label: string;
+  value: string | number;
+  caption: string;
+  icon: typeof Users;
+}) {
   return (
     <Card>
-      <CardContent className="flex flex-col gap-1 p-5">
-        <span className="text-muted-foreground text-sm">{label}</span>
-        <span className="text-2xl font-semibold">{value}</span>
+      <CardContent className="flex flex-col gap-3 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
+            {label}
+          </span>
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <Icon aria-hidden className="size-4" />
+          </span>
+        </div>
+        <span className="text-3xl font-semibold tabular-nums">{value}</span>
+        <span className="text-xs text-muted-foreground">{caption}</span>
       </CardContent>
     </Card>
   );
 }
 
+function Avatar({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary"
+    >
+      {initialsOf(name)}
+    </span>
+  );
+}
+
+/** Painel do personal: indicadores reais, treinos em aberto, alunos e conversas recentes. */
 export function TrainerDashboard() {
   const query = useQuery({
     queryKey: ["dashboard", "trainer"],
     queryFn: () => apiRequest<TrainerDashboardView>("/dashboard/trainer"),
   });
+  const context = useQuery({
+    queryKey: ["me", "context"],
+    queryFn: () => apiRequest<SessionContext>("/me/context"),
+  });
   useSessionGuard(query.error);
+  useSessionGuard(context.error);
 
   if (query.isPending) return <LoadingState title="Carregando o painel…" />;
   if (query.isError) return <ErrorState />;
   const d = query.data;
+  const firstName = context.data?.fullName.trim().split(/\s+/)[0] ?? "";
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 md:grid-cols-4">
-        <Stat label="Alunos com vínculo ativo" value={d.activeStudents} />
-        <Stat label="Bloqueados" value={d.blockedStudents} />
-        <Stat label="Treinos em aberto" value={d.openWorkouts.length} />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs tracking-widest text-primary uppercase">Painel do personal</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            Bom treino{firstName ? `, ${firstName}` : ""}.
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/personal/alunos">
+              <Users aria-hidden /> Alunos
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/personal/treinos/novo">
+              <Plus aria-hidden /> Novo treino
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          label="Alunos ativos"
+          value={d.activeStudents}
+          caption="com vínculo ativo"
+          icon={Users}
+        />
+        <Stat
+          label="Treinos em aberto"
+          value={d.openWorkouts.length}
+          caption="pendentes ou em andamento"
+          icon={Dumbbell}
+        />
+        <Stat
+          label="Bloqueados"
+          value={d.blockedStudents}
+          caption="vínculos bloqueados"
+          icon={Activity}
+        />
         <Stat
           label="Nota média"
           value={
             d.review.average === null ? "—" : `${d.review.average.toLocaleString("pt-BR")} / 5`
           }
+          caption={
+            d.review.count === 0
+              ? "ainda sem avaliações"
+              : `${d.review.count} ${d.review.count === 1 ? "avaliação" : "avaliações"}`
+          }
+          icon={Star}
         />
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Treinos em aberto</CardTitle>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardTitle className="text-base">Treinos em aberto</CardTitle>
+            <Link href="/personal/treinos" className="text-xs text-primary hover:underline">
+              Ver todos
+            </Link>
           </CardHeader>
           <CardContent>
             {d.openWorkouts.length === 0 ? (
-              <EmptyState title="Nenhum treino em aberto" />
+              <EmptyState
+                title="Nenhum treino em aberto"
+                description="Atribua um treino a um aluno para acompanhar aqui."
+              />
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="divide-y">
                 {d.openWorkouts.map((w) => (
-                  <li key={w.assignmentId} className="flex items-center justify-between gap-2">
-                    <span>
-                      {w.studentName} · {w.workoutName}
-                    </span>
+                  <li key={w.assignmentId} className="flex items-center gap-3 py-3">
+                    <Avatar name={w.studentName} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{w.studentName}</p>
+                      <p className="truncate text-xs text-muted-foreground">{w.workoutName}</p>
+                    </div>
                     <Badge variant="outline">
                       {statusLabel[w.displayStatus] ?? w.displayStatus}
                     </Badge>
@@ -74,24 +168,31 @@ export function TrainerDashboard() {
             )}
           </CardContent>
         </Card>
+
         <Card>
-          <CardHeader>
-            <CardTitle>Conversas recentes</CardTitle>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardTitle className="text-base">Conversas recentes</CardTitle>
+            <MessageSquare aria-hidden className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {d.recentChats.length === 0 ? (
               <EmptyState title="Nenhuma conversa recente" />
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="divide-y">
                 {d.recentChats.map((c) => (
                   <li key={c.studentId}>
                     <Link
-                      className="font-medium underline underline-offset-4"
                       href="/personal/mensagens"
+                      className="flex items-start gap-3 py-3 hover:bg-muted/40"
                     >
-                      {c.studentName ?? "Aluno"}
+                      <Avatar name={c.studentName ?? "Aluno"} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{c.studentName ?? "Aluno"}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {c.lastMessagePreview}
+                        </p>
+                      </div>
                     </Link>
-                    <p className="text-muted-foreground truncate">{c.lastMessagePreview}</p>
                   </li>
                 ))}
               </ul>
@@ -99,103 +200,27 @@ export function TrainerDashboard() {
           </CardContent>
         </Card>
       </div>
-    </div>
-  );
-}
 
-export function StudentDashboard() {
-  const query = useQuery({
-    queryKey: ["dashboard", "student"],
-    queryFn: () => apiRequest<StudentDashboardView>("/dashboard/student"),
-  });
-
-  if (query.isPending) return <LoadingState title="Carregando o início…" />;
-  if (query.isError) return <ErrorState />;
-  const d = query.data;
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader>
-          <CardTitle>Treinos em aberto</CardTitle>
+        <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardTitle className="text-base">Ações rápidas</CardTitle>
+          <CalendarCheck aria-hidden className="size-4 text-muted-foreground" />
         </CardHeader>
-        <CardContent>
-          {d.openWorkouts.length === 0 ? (
-            <EmptyState
-              title="Nenhum treino em aberto"
-              description="Quando seu personal programar um treino, ele aparece aqui."
-            />
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {d.openWorkouts.map((w) => (
-                <li key={w.assignmentId} className="flex items-center justify-between gap-2">
-                  <Link
-                    className="font-medium underline underline-offset-4"
-                    href={`/aluno/treinos/${w.assignmentId}`}
-                  >
-                    {w.workoutName}
-                  </Link>
-                  <Badge variant="outline">{statusLabel[w.displayStatus] ?? w.displayStatus}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Seus personais</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">
-          {d.trainerNames.length === 0 ? (
-            <EmptyState
-              title="Nenhum personal conectado"
-              description="Use o código de conexão do seu personal."
-            />
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {d.trainerNames.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Avisos do personal</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">
-          {d.notices.length === 0 ? (
-            <EmptyState title="Nenhum aviso" />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {d.notices.map((n) => (
-                <li key={n.id} className="whitespace-pre-wrap">
-                  {n.body}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Metas em andamento</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">
-          {d.goalsInProgress.length === 0 ? (
-            <EmptyState title="Nenhuma meta em andamento" description="Crie metas em Evolução." />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {d.goalsInProgress.map((g) => (
-                <li key={g.id} className="flex justify-between gap-2">
-                  <span>{g.name}</span>
-                  <span className="text-muted-foreground">{g.progress}%</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/personal/alunos", label: "Gerenciar alunos" },
+            { href: "/personal/treinos/novo", label: "Criar treino" },
+            { href: "/personal/biblioteca", label: "Biblioteca de exercícios" },
+            { href: "/personal/grupos", label: "Aulas e grupos" },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-lg border p-4 text-sm font-medium transition-colors hover:border-primary/60 hover:bg-muted/40"
+            >
+              {item.label}
+            </Link>
+          ))}
         </CardContent>
       </Card>
     </div>

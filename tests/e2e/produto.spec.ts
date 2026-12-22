@@ -20,7 +20,7 @@ test.describe("produto: navegação, início e evolução", () => {
     await signUpAndVerify(page, account);
 
     await page.goto("/aluno");
-    await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Bom|Boa|Olá/);
     await expect(
       page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Evolução" }),
     ).toBeVisible();

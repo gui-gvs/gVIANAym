@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -193,6 +194,12 @@ export function TrainerStudentsPanel() {
                       Conectado em {formatDateTime(student.startedAt)}
                     </p>
                     <div className="mt-auto flex flex-wrap gap-2">
+                      <Link
+                        href={`/personal/alunos/${student.studentId}`}
+                        className="inline-flex h-8 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                      >
+                        Abrir perfil
+                      </Link>
                       <Button
                         type="button"
                         size="sm"

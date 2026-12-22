@@ -643,3 +643,119 @@ export const assignmentBatches = pgTable(
     ),
   ],
 );
+
+/**
+ * Metas (REQUISITOS §13). `personal` é criada pelo próprio aluno e só fica
+ * visível ao personal quando `sharedWithTrainers` for verdadeiro. `trainer` é
+ * criada pelo personal para um aluno com vínculo ativo.
+ */
+export const goalKind = pgEnum("goal_kind", ["personal", "trainer"]);
+export const goalStatus = pgEnum("goal_status", ["in_progress", "achieved", "cancelled"]);
+export const goalResponsible = pgEnum("goal_responsible", ["student", "trainer"]);
+
+export const goals = pgTable(
+  "goals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: goalKind("kind").notNull(),
+    trainerId: uuid("trainer_id").references(() => users.id, { onDelete: "cascade" }),
+    responsible: goalResponsible("responsible").notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    progress: integer("progress").notNull().default(0),
+    status: goalStatus("status").notNull().default("in_progress"),
+    sharedWithTrainers: boolean("shared_with_trainers").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("goals_student_idx").on(t.studentId, t.kind),
+    index("goals_trainer_idx").on(t.trainerId, t.studentId),
+    check("goals_name_not_blank", sql`length(btrim(${t.name})) > 0`),
+    check("goals_period_order", sql`${t.dueDate} >= ${t.startDate}`),
+    check("goals_progress_range", sql`${t.progress} BETWEEN 0 AND 100`),
+    check(
+      "goals_achieved_is_complete",
+      sql`${t.status} <> 'achieved' OR ${t.progress} = 100`,
+    ),
+    check(
+      "goals_kind_consistency",
+      sql`(${t.kind} = 'trainer') = (${t.trainerId} IS NOT NULL)`,
+    ),
+    check(
+      "goals_personal_is_student_owned",
+      sql`${t.kind} = 'trainer' OR (${t.responsible} = 'student' AND ${t.createdById} = ${t.studentId})`,
+    ),
+    check(
+      "goals_share_only_personal",
+      sql`${t.kind} = 'personal' OR ${t.sharedWithTrainers} = false`,
+    ),
+  ],
+);
+
+/**
+ * Registro de medidas e peso do aluno (REQUISITOS §14). Cada registro é
+ * independente; o aluno pode registrar quando quiser, sem limite por dia.
+ */
+export const measurements = pgTable(
+  "measurements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordedOn: date("recorded_on", { mode: "string" }).notNull(),
+    weightKg: numeric("weight_kg", { precision: 5, scale: 2 }),
+    heightCm: numeric("height_cm", { precision: 5, scale: 1 }),
+    chestCm: numeric("chest_cm", { precision: 5, scale: 1 }),
+    waistCm: numeric("waist_cm", { precision: 5, scale: 1 }),
+    hipCm: numeric("hip_cm", { precision: 5, scale: 1 }),
+    armCm: numeric("arm_cm", { precision: 5, scale: 1 }),
+    thighCm: numeric("thigh_cm", { precision: 5, scale: 1 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("measurements_student_date_idx").on(t.studentId, t.recordedOn),
+    check(
+      "measurements_has_value",
+      sql`COALESCE(${t.weightKg}, ${t.heightCm}, ${t.chestCm}, ${t.waistCm}, ${t.hipCm}, ${t.armCm}, ${t.thighCm}) IS NOT NULL`,
+    ),
+    check(
+      "measurements_weight_range",
+      sql`${t.weightKg} IS NULL OR ${t.weightKg} BETWEEN 20 AND 400`,
+    ),
+    check(
+      "measurements_height_range",
+      sql`${t.heightCm} IS NULL OR ${t.heightCm} BETWEEN 50 AND 260`,
+    ),
+    check(
+      "measurements_chest_range",
+      sql`${t.chestCm} IS NULL OR ${t.chestCm} BETWEEN 10 AND 300`,
+    ),
+    check(
+      "measurements_waist_range",
+      sql`${t.waistCm} IS NULL OR ${t.waistCm} BETWEEN 10 AND 300`,
+    ),
+    check(
+      "measurements_hip_range",
+      sql`${t.hipCm} IS NULL OR ${t.hipCm} BETWEEN 10 AND 300`,
+    ),
+    check(
+      "measurements_arm_range",
+      sql`${t.armCm} IS NULL OR ${t.armCm} BETWEEN 10 AND 300`,
+    ),
+    check(
+      "measurements_thigh_range",
+      sql`${t.thighCm} IS NULL OR ${t.thighCm} BETWEEN 10 AND 300`,
+    ),
+  ],
+);

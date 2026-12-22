@@ -24,6 +24,7 @@ documentos de planejamento completos continuam na raiz do repositório:
 | [0013](0013-limite-de-tentativas-de-login.md)            | Limite de tentativas de login por identificador | Aceita                                   |
 | [0014](0014-simulacao-de-email-de-demonstracao.md)       | Simulação de e-mail para demonstração           | Aceita (projeto de demonstração)         |
 | [0015](0015-vinculos-bloqueio-e-ativacao-de-personal.md) | Vínculos, bloqueio e ativação de personal       | Aceita (decisões da seção 3 a confirmar) |
+| [0016](0016-biblioteca-de-exercicios.md) | Biblioteca de exercícios (central e particular) | Aceita (mídia por upload pendente) |
 
 ## Estados
 

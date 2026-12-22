@@ -15,7 +15,9 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 
 **Correção de 2026-12-21:** o cadastro respondia `500 INTERNAL_ERROR`. Causa: `DATABASE_URL` e `APP_SECRET` ausentes no ambiente do servidor. O erro era lançado como `Error` comum, então virava 500 sem registro da causa. Agora a configuração ausente responde 503 com o nome das variáveis no log (`config.invalid`), e falhas de banco registram o SQLSTATE (ver seção 2.3).
 
-**Próxima etapa:** Etapa 3 (bibliotecas). A Etapa 2 não depende de nenhuma decisão pendente da seção 6.2; as decisões tomadas estão no ADR-0015 (seção 3 dele).
+**Etapa 3 (biblioteca de exercícios) implementada e verificada** (ver seção 2.5). Biblioteca central, particular, autorização e interface mínima. Upload de mídia continua pendente (seção 6.2, item 6).
+
+**Próxima etapa:** Etapa 4 (criação, versionamento e atribuição de treinos).
 
 ---
 
@@ -79,6 +81,16 @@ A Etapa 1 está utilizável pelo navegador: cadastro, confirmação de e-mail, e
 - **Dados de demonstração:** `DEMO_PASSWORD=... npm run seed:demo` cria o personal Guilherme Viana e cinco alunos fictícios (domínio example.test), com vínculos ativos. Idempotente. A senha não é gravada.
 - **Decisões a confirmar:** ADR-0015, seção 3.
 - **Verificação:** 31 testes de integração de vínculos (115 de integração no total), 5 unitários de regras (89 + 5 = 94 unitários), fluxo HTTP de 20 verificações, lint, typecheck e build.
+
+### 2.5 Etapa 3 (biblioteca de exercícios)
+
+- **Central:** 17 exercícios demonstrativos (`isDemo`) carregados por `npm run ops:biblioteca-central`. Idempotente pelo nome. Sem rota pública: não há alteração de central pela API.
+- **Particular:** o personal cria, altera e arquiva. Arquivar substitui excluir (REQUISITOS §9.2). Exercício arquivado não aceita alteração.
+- **Autorização:** o dono concede a outro personal habilitado pelo usuário dele. Quem recebe usa, mas não edita. Revogar não afeta o dono.
+- **Mídia:** somente URL `https`. Upload depende da decisão de armazenamento (seção 6.2, item 6).
+- **Interface:** `/personal/biblioteca` (filtros por grupo, origem e busca; criação e arquivamento).
+- **Decisões:** ADR-0016.
+- **Verificação:** 8 testes de integração da biblioteca (123 de integração no total), 94 unitários, lint e typecheck.
 
 ## 3. Estrutura de módulos
 
@@ -210,6 +222,13 @@ Executadas em 2026-12-19: formatação, lint, tipos, 26 testes unitários, 4 tes
 33. **Testes de integração com `TEST_DATABASE_URL`:** o banco precisa terminar em `_test` (os testes truncam tabelas; o `global-setup` recusa outro nome).
 34. **`npm test` falhou com "Cannot read properties of undefined (reading 'config')"** em 2026-12-21, em todos os suites, mesmo com o código correto. Chamando `node node_modules/vitest/vitest.mjs run` (e o mesmo para a integração) a suíte passa (89/89 e 84/84). Causa do atalho `npx`/`.bin` não identificada; investigar antes de depender do script.
 
+### 6.9 Decisões da Etapa 2 (ADR-0015, seção 3)
+
+- Bloquear não encerra o vínculo ativo. O bloqueio impede novas conexões e mensagens.
+- Pode-se bloquear qualquer aluno existente, mesmo sem vínculo.
+- Gerar código não tem limite de quantidade, e cada código vale 24 horas.
+- A identificação mostrada na conexão é o nome completo e o usuário.
+
 ### 6.8 Decisões de produto de 2026-12-21 (revisão com o responsável)
 
 - **Login social** (Google, Microsoft, Facebook, Apple): fora desta versão. Entrada apenas por e-mail ou usuário e senha, como nos requisitos.
@@ -276,4 +295,5 @@ Documentação: atualizar `PROGRESSO.md` e `ARQUITETURA.md` a cada etapa conclu�
 | 2026-12-21 | Etapa 1 (autenticação e perfis) | Backend, interface, testes unitários, de integração e E2E. Limite de tentativas de login (ADR-0013). CI com PostgreSQL. Ver seção 4.1. |
 | 2026-12-21 | Ambiente local no Windows | PostgreSQL 17.6 local (binários do `embedded-postgres`, porta 5432), banco `gvianaym` e `gvianaym_test`, `.env.local`, migrations aplicadas. Lint, typecheck, unitários, integração, E2E e build verificados. Ver seção 6.8 e item 34. |
 | 2026-12-21 | Referências Base44 e decisões de produto | 10 capturas organizadas em `docs/referencias/base44/` com inventário. Decisões da seção 6.8. Marca provisória e moldura visual das telas de autenticação (RED CORE). |
+| 2026-12-21 | Etapa 3 (biblioteca de exercícios) | Biblioteca central (carga demonstrativa via ops), exercícios particulares, autorização, arquivamento, API e interface mínima. ADR-0016. 123 integração, 94 unitários. |
 | 2026-12-22 | Etapa 2 (papéis e vínculos) | Ativação de personal (ops), códigos de conexão, vínculos com limite de dois personais, bloqueio, encerramento, interface e dados de demonstração. ADR-0015. 115 integração, 94 unitários, fluxo HTTP de 20 verificações. |

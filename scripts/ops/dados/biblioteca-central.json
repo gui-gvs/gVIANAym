@@ -1,0 +1,138 @@
+[
+  {
+    "name": "Supino reto com barra",
+    "muscleGroup": "chest",
+    "description": "Deitado no banco, empurre a barra de forma controlada até a extensão dos cotovelos.",
+    "defaultSets": 4,
+    "defaultReps": "6-10",
+    "defaultRestSeconds": 90
+  },
+  {
+    "name": "Flexão de braço",
+    "muscleGroup": "chest",
+    "description": "Corpo alinhado, desça até o peito quase tocar o chão e volte à posição inicial.",
+    "defaultSets": 3,
+    "defaultReps": "10-15",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Crucifixo com halteres",
+    "muscleGroup": "chest",
+    "description": "Deitado, abra os braços em arco mantendo leve flexão nos cotovelos.",
+    "defaultSets": 3,
+    "defaultReps": "10-12",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Remada curvada",
+    "muscleGroup": "back",
+    "description": "Tronco inclinado, puxe a barra em direção ao abdômen mantendo a coluna neutra.",
+    "defaultSets": 4,
+    "defaultReps": "8-10",
+    "defaultRestSeconds": 90
+  },
+  {
+    "name": "Puxada frontal",
+    "muscleGroup": "back",
+    "description": "Sentado, puxe a barra até a altura do peito controlando a volta.",
+    "defaultSets": 3,
+    "defaultReps": "10-12",
+    "defaultRestSeconds": 75
+  },
+  {
+    "name": "Levantamento terra",
+    "muscleGroup": "back",
+    "description": "Barra próxima às canelas, estenda quadril e joelhos até ficar ereto.",
+    "defaultSets": 4,
+    "defaultReps": "4-6",
+    "defaultRestSeconds": 120
+  },
+  {
+    "name": "Agachamento livre",
+    "muscleGroup": "legs",
+    "description": "Barra apoiada nos trapézios, desça controlando o movimento até a profundidade confortável.",
+    "defaultSets": 4,
+    "defaultReps": "6-10",
+    "defaultRestSeconds": 120
+  },
+  {
+    "name": "Afundo caminhando",
+    "muscleGroup": "legs",
+    "description": "Dê um passo à frente e desça o joelho de trás em direção ao chão, alternando as pernas.",
+    "defaultSets": 3,
+    "defaultReps": "10-12 por perna",
+    "defaultRestSeconds": 75
+  },
+  {
+    "name": "Cadeira extensora",
+    "muscleGroup": "legs",
+    "description": "Sentado na máquina, estenda os joelhos contra a resistência.",
+    "defaultSets": 3,
+    "defaultReps": "12-15",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Elevação pélvica",
+    "muscleGroup": "glutes",
+    "description": "Deitado com os joelhos flexionados, eleve o quadril contraindo os glúteos.",
+    "defaultSets": 3,
+    "defaultReps": "12-15",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Desenvolvimento com halteres",
+    "muscleGroup": "shoulders",
+    "description": "Sentado, empurre os halteres acima da cabeça sem arquear a lombar.",
+    "defaultSets": 3,
+    "defaultReps": "8-10",
+    "defaultRestSeconds": 75
+  },
+  {
+    "name": "Elevação lateral",
+    "muscleGroup": "shoulders",
+    "description": "Em pé, eleve os halteres lateralmente até a altura dos ombros.",
+    "defaultSets": 3,
+    "defaultReps": "12-15",
+    "defaultRestSeconds": 45
+  },
+  {
+    "name": "Rosca direta",
+    "muscleGroup": "biceps",
+    "description": "Em pé, flexione os cotovelos levando a barra em direção aos ombros.",
+    "defaultSets": 3,
+    "defaultReps": "10-12",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Tríceps na polia",
+    "muscleGroup": "triceps",
+    "description": "Com a barra na polia alta, estenda os cotovelos mantendo-os junto ao corpo.",
+    "defaultSets": 3,
+    "defaultReps": "10-12",
+    "defaultRestSeconds": 60
+  },
+  {
+    "name": "Prancha isométrica",
+    "muscleGroup": "core",
+    "description": "Apoiado nos antebraços e pontas dos pés, mantenha o corpo alinhado.",
+    "defaultSets": 3,
+    "defaultReps": "30-45 s",
+    "defaultRestSeconds": 45
+  },
+  {
+    "name": "Bicicleta ergométrica",
+    "muscleGroup": "cardio",
+    "description": "Pedalada constante em intensidade moderada.",
+    "defaultSets": 1,
+    "defaultReps": "15-20 min",
+    "defaultRestSeconds": 0
+  },
+  {
+    "name": "Alongamento de posterior",
+    "muscleGroup": "mobility",
+    "description": "Sentado, incline o tronco à frente mantendo as costas alongadas, sem dor.",
+    "defaultSets": 2,
+    "defaultReps": "30 s",
+    "defaultRestSeconds": 15
+  }
+]

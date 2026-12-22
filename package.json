@@ -19,7 +19,8 @@
     "db:studio": "drizzle-kit studio",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "ops:ativar-personal": "tsx --env-file-if-exists=.env.local scripts/ops/ativar-personal.ts",
-    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/ops/seed-demo.ts"
+    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/ops/seed-demo.ts",
+    "ops:biblioteca-central": "tsx --env-file-if-exists=.env.local scripts/ops/biblioteca-central.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.2",

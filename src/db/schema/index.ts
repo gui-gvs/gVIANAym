@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -268,5 +269,91 @@ export const blocks = pgTable(
       .on(t.trainerId, t.studentId)
       .where(sql`${t.unblockedAt} IS NULL`),
     check("blocks_not_self", sql`${t.trainerId} <> ${t.studentId}`),
+  ],
+);
+
+export const exerciseScope = pgEnum("exercise_scope", ["central", "private"]);
+export const muscleGroup = pgEnum("muscle_group", [
+  "chest",
+  "back",
+  "legs",
+  "shoulders",
+  "biceps",
+  "triceps",
+  "core",
+  "glutes",
+  "cardio",
+  "mobility",
+]);
+
+/**
+ * Exercício (REQUISITOS §8). A biblioteca central não tem dono (`ownerTrainerId`
+ * nulo) e é mantida pelo procedimento operacional. Exercícios particulares
+ * pertencem a um personal. Mídia é guardada como URL https (decisão provisória,
+ * ADR-0016). "Excluir" arquiva: treinos já criados preservam a referência.
+ */
+export const exercises = pgTable(
+  "exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scope: exerciseScope("scope").notNull(),
+    ownerTrainerId: uuid("owner_trainer_id").references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    muscleGroup: muscleGroup("muscle_group").notNull(),
+    defaultSets: integer("default_sets"),
+    defaultReps: varchar("default_reps", { length: 20 }),
+    defaultRestSeconds: integer("default_rest_seconds"),
+    defaultLoadKg: numeric("default_load_kg", { precision: 6, scale: 2 }),
+    imageUrl: varchar("image_url", { length: 500 }),
+    videoUrl: varchar("video_url", { length: 500 }),
+    /** Conteúdo de demonstração é marcado para não se misturar com conteúdo real (AGENTS §9). */
+    isDemo: boolean("is_demo").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("exercises_owner_idx").on(t.ownerTrainerId, t.archivedAt),
+    index("exercises_scope_group_idx").on(t.scope, t.muscleGroup),
+    check(
+      "exercises_scope_owner_consistency",
+      sql`(${t.scope} = 'central' AND ${t.ownerTrainerId} IS NULL)
+        OR (${t.scope} = 'private' AND ${t.ownerTrainerId} IS NOT NULL)`,
+    ),
+    check(
+      "exercises_default_sets_range",
+      sql`${t.defaultSets} IS NULL OR ${t.defaultSets} BETWEEN 1 AND 20`,
+    ),
+    check(
+      "exercises_rest_range",
+      sql`${t.defaultRestSeconds} IS NULL OR ${t.defaultRestSeconds} BETWEEN 0 AND 600`,
+    ),
+    check(
+      "exercises_media_https",
+      sql`(${t.imageUrl} IS NULL OR ${t.imageUrl} LIKE 'https://%')
+        AND (${t.videoUrl} IS NULL OR ${t.videoUrl} LIKE 'https://%')`,
+    ),
+  ],
+);
+
+/** Autorização do dono de um exercício particular para outro personal usá-lo (REQUISITOS §8.2). */
+export const exerciseAuthorizations = pgTable(
+  "exercise_authorizations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    granteeTrainerId: uuid("grantee_trainer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("exercise_authorizations_active_unique")
+      .on(t.exerciseId, t.granteeTrainerId)
+      .where(sql`${t.revokedAt} IS NULL`),
   ],
 );
